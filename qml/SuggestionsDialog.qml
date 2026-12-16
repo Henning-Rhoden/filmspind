@@ -88,7 +88,7 @@ Dialog {
         adopted = copy
         feedback(succeeded.length === 1
             ? L10n.channelTagAdoptedOne
-            : L10n.channelTagsAdopted.arg(succeeded.length), "success")
+            : L10n.channelTagsAdopted.replace("%1", () => String(succeeded.length)), "success")
     }
 
     contentItem: ColumnLayout {
@@ -167,10 +167,23 @@ Dialog {
                             width: Math.min(Math.max(48, sugFlow.width), chRow.implicitWidth + 20)
                             radius: Theme.radiusPill
                             color: done ? Theme.successSubtle
-                                 : (chMouse.containsMouse ? Theme.accentSubtle : Theme.bgSurface)
-                            border.width: 1
-                            border.color: done ? Theme.success
-                                        : (chMouse.containsMouse ? Theme.borderAccent : Theme.borderDefault)
+                                 : ((chMouse.containsMouse || chChip.activeFocus) ? Theme.accentSubtle : Theme.bgSurface)
+                            border.width: chChip.activeFocus ? 2 : 1
+                            border.color: chChip.activeFocus ? Theme.accentText
+                                        : (done ? Theme.success
+                                           : (chMouse.containsMouse ? Theme.borderAccent : Theme.borderDefault))
+                            activeFocusOnTab: !done
+                            Accessible.role: Accessible.Button
+                            Accessible.name: chChip.displayName
+                            Accessible.checkable: true
+                            Accessible.checked: done
+                            Accessible.onPressAction: dlg.adoptOne(chChip.modelData)
+                            Keys.onReturnPressed: event => { dlg.adoptOne(chChip.modelData); event.accepted = true }
+                            Keys.onEnterPressed: event => { dlg.adoptOne(chChip.modelData); event.accepted = true }
+                            Keys.onSpacePressed: event => {
+                                if (!event.isAutoRepeat) dlg.adoptOne(chChip.modelData)
+                                event.accepted = true
+                            }
 
                             Row {
                                 id: chRow
@@ -200,7 +213,10 @@ Dialog {
                                 hoverEnabled: true
                                 enabled: !chChip.done
                                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: dlg.adoptOne(chChip.modelData)
+                                onClicked: {
+                                    chChip.forceActiveFocus()
+                                    dlg.adoptOne(chChip.modelData)
+                                }
                             }
                         }
                     }

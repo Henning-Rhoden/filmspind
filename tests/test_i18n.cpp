@@ -50,7 +50,9 @@ constexpr Sample kSamples[] = {
     {"Export failed: ", "Export fehlgeschlagen: "},
     {"No file path available.", "Kein Dateipfad vorhanden."},
     {"File not found: ", "Datei nicht gefunden: "},
+    {"File not readable: ", "Datei nicht lesbar: "},
     {"Folder not found: ", "Ordner nicht gefunden: "},
+    {"YouTube video [%1]", "YouTube-Video [%1]"},
     {"yt-dlp is already up to date.", "yt-dlp ist bereits aktuell."},
     {"Disallowed redirect while fetching yt-dlp.", "Unerlaubte Weiterleitung beim Laden von yt-dlp."},
 };
@@ -174,6 +176,7 @@ TEST_CASE("YtDlpUtil helpers: ANSI stripping and localized percent formatting", 
     CHECK(YtDlpUtil::stripAnsiAndControl(QStringLiteral("\x1b[31mHallo\x1b[0m\n  Welt")) ==
           QStringLiteral("Hallo Welt"));
     CHECK(YtDlpUtil::stripAnsiAndControl(QStringLiteral("  plain  ")) == QStringLiteral("plain"));
+    CHECK(YtDlpUtil::stripAnsiAndControl(QStringLiteral("Hallo\x07\x7fWelt")) == QStringLiteral("HalloWelt"));
 
     AppI18n::setLanguage(QStringLiteral("de"));
     CHECK(YtDlpUtil::formatPercent(0.5) == QStringLiteral("50 %"));

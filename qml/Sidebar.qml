@@ -55,6 +55,18 @@ Rectangle {
         Layout.preferredHeight: itemHeight
         radius: Theme.radiusSm
         color: active ? Theme.bgSurfaceActive : (navMouse.containsMouse ? Theme.bgSurfaceHover : "transparent")
+        border.width: nav.activeFocus ? 2 : 0
+        border.color: Theme.accentText
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Button
+        Accessible.name: nav.label + (nav.badge.length > 0 ? " (" + nav.badge + ")" : "")
+        Accessible.onPressAction: nav.clicked()
+        Keys.onReturnPressed: event => { nav.clicked(); event.accepted = true }
+        Keys.onEnterPressed: event => { nav.clicked(); event.accepted = true }
+        Keys.onSpacePressed: event => {
+            if (!event.isAutoRepeat) nav.clicked()
+            event.accepted = true
+        }
         Behavior on color { ColorAnimation { duration: 110 } }
 
         Rectangle {
@@ -123,7 +135,10 @@ Rectangle {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: nav.clicked()
+            onClicked: {
+                nav.forceActiveFocus()
+                nav.clicked()
+            }
         }
 
         ToolTip.visible: sidebar.collapsed && navMouse.containsMouse
@@ -147,10 +162,21 @@ Rectangle {
             spacing: 10
 
             Item {
+                id: brandBtn
                 Layout.alignment: sidebar.collapsed ? Qt.AlignHCenter : Qt.AlignVCenter
                 Layout.fillWidth: false
                 Layout.preferredWidth: 34
                 Layout.preferredHeight: 34
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: "Filmspind"
+                Accessible.onPressAction: sidebar.sectionSelected("all")
+                Keys.onReturnPressed: event => { sidebar.sectionSelected("all"); event.accepted = true }
+                Keys.onEnterPressed: event => { sidebar.sectionSelected("all"); event.accepted = true }
+                Keys.onSpacePressed: event => {
+                    if (!event.isAutoRepeat) sidebar.sectionSelected("all")
+                    event.accepted = true
+                }
 
                 Image {
                     anchors.fill: parent
@@ -160,6 +186,13 @@ Rectangle {
                     smooth: true
                     mipmap: true
                 }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Theme.radiusSm
+                    color: "transparent"
+                    border.width: brandBtn.activeFocus ? 2 : 0
+                    border.color: Theme.accentText
+                }
                 ToolTip.visible: sidebar.collapsed && brandMouse.containsMouse
                 ToolTip.delay: 200
                 ToolTip.text: "Filmspind v" + sidebar.lib.appVersion
@@ -168,7 +201,10 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: sidebar.sectionSelected("all")
+                    onClicked: {
+                        brandBtn.forceActiveFocus()
+                        sidebar.sectionSelected("all")
+                    }
                 }
             }
 
@@ -298,23 +334,39 @@ Rectangle {
             }
 
             Rectangle {
+                id: newPlBtn
                 Layout.preferredWidth: 22
                 Layout.preferredHeight: 22
                 radius: Theme.radiusSm
-                color: newPlMouse.containsMouse ? Theme.bgSurfaceHover : "transparent"
+                color: (newPlMouse.containsMouse || newPlBtn.activeFocus) ? Theme.bgSurfaceHover : "transparent"
+                border.width: newPlBtn.activeFocus ? 1 : 0
+                border.color: Theme.accentText
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: L10n.newPlaylist
+                Accessible.onPressAction: sidebar.newPlaylistRequested()
+                Keys.onReturnPressed: event => { sidebar.newPlaylistRequested(); event.accepted = true }
+                Keys.onEnterPressed: event => { sidebar.newPlaylistRequested(); event.accepted = true }
+                Keys.onSpacePressed: event => {
+                    if (!event.isAutoRepeat) sidebar.newPlaylistRequested()
+                    event.accepted = true
+                }
 
                 Icon {
                     anchors.centerIn: parent
                     name: "plus"
                     size: 13
-                    color: newPlMouse.containsMouse ? Theme.textPrimary : Theme.textMuted
+                    color: (newPlMouse.containsMouse || newPlBtn.activeFocus) ? Theme.textPrimary : Theme.textMuted
                 }
                 MouseArea {
                     id: newPlMouse
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: sidebar.newPlaylistRequested()
+                    onClicked: {
+                        newPlBtn.forceActiveFocus()
+                        sidebar.newPlaylistRequested()
+                    }
                 }
                 ToolTip.visible: newPlMouse.containsMouse
                 ToolTip.delay: 250
@@ -352,12 +404,31 @@ Rectangle {
                     readonly property bool isActive: sidebar.activeSection === "playlist" &&
                                                      sidebar.activePlaylistId === plId
                     readonly property bool isHovered: plMouse.containsMouse || editMouse.containsMouse ||
-                                                      delMouse.containsMouse
+                                                      delMouse.containsMouse || plRow.activeFocus ||
+                                                      editBtn.activeFocus || delBtn.activeFocus
 
                     width: Math.max(0, plList.width - (plScroll.visible ? 10 : 0))
                     height: 34
                     radius: Theme.radiusSm
                     color: isActive ? Theme.bgSurfaceActive : (isHovered ? Theme.bgSurfaceHover : "transparent")
+                    border.width: plRow.activeFocus ? 2 : 0
+                    border.color: Theme.accentText
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: plRow.plName + " (" + plRow.plCount + ")"
+                    Accessible.onPressAction: sidebar.playlistSelected(plRow.plId, plRow.plName)
+                    Keys.onReturnPressed: event => {
+                        sidebar.playlistSelected(plRow.plId, plRow.plName)
+                        event.accepted = true
+                    }
+                    Keys.onEnterPressed: event => {
+                        sidebar.playlistSelected(plRow.plId, plRow.plName)
+                        event.accepted = true
+                    }
+                    Keys.onSpacePressed: event => {
+                        if (!event.isAutoRepeat) sidebar.playlistSelected(plRow.plId, plRow.plName)
+                        event.accepted = true
+                    }
                     Behavior on color { ColorAnimation { duration: 100 } }
 
                     Rectangle {
@@ -376,7 +447,10 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: sidebar.playlistSelected(plRow.plId, plRow.plName)
+                        onClicked: {
+                            plRow.forceActiveFocus()
+                            sidebar.playlistSelected(plRow.plId, plRow.plName)
+                        }
                     }
 
                     Icon {
@@ -427,11 +501,32 @@ Rectangle {
                         }
 
                         Rectangle {
+                            id: editBtn
                             visible: plRow.isHovered
                             Layout.preferredWidth: 22
                             Layout.preferredHeight: 22
                             radius: 4
-                            color: editMouse.containsMouse ? Theme.bgSurfaceElevated : "transparent"
+                            color: (editMouse.containsMouse || editBtn.activeFocus)
+                                   ? Theme.bgSurfaceElevated : "transparent"
+                            border.width: editBtn.activeFocus ? 1 : 0
+                            border.color: Theme.accentText
+                            activeFocusOnTab: true
+                            Accessible.role: Accessible.Button
+                            Accessible.name: L10n.rename + ": " + plRow.plName
+                            Accessible.onPressAction: sidebar.renamePlaylistRequested(plRow.plId, plRow.plName)
+                            Keys.onReturnPressed: event => {
+                                sidebar.renamePlaylistRequested(plRow.plId, plRow.plName)
+                                event.accepted = true
+                            }
+                            Keys.onEnterPressed: event => {
+                                sidebar.renamePlaylistRequested(plRow.plId, plRow.plName)
+                                event.accepted = true
+                            }
+                            Keys.onSpacePressed: event => {
+                                if (!event.isAutoRepeat)
+                                    sidebar.renamePlaylistRequested(plRow.plId, plRow.plName)
+                                event.accepted = true
+                            }
                             Icon {
                                 anchors.centerIn: parent
                                 name: "edit"
@@ -443,7 +538,10 @@ Rectangle {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: sidebar.renamePlaylistRequested(plRow.plId, plRow.plName)
+                                onClicked: {
+                                    editBtn.forceActiveFocus()
+                                    sidebar.renamePlaylistRequested(plRow.plId, plRow.plName)
+                                }
                             }
                             ToolTip.visible: editMouse.containsMouse
                             ToolTip.delay: 250
@@ -451,23 +549,48 @@ Rectangle {
                         }
 
                         Rectangle {
+                            id: delBtn
                             visible: plRow.isHovered
                             Layout.preferredWidth: 22
                             Layout.preferredHeight: 22
                             radius: 4
-                            color: delMouse.containsMouse ? Theme.dangerSubtle : "transparent"
+                            color: (delMouse.containsMouse || delBtn.activeFocus)
+                                   ? Theme.dangerSubtle : "transparent"
+                            border.width: delBtn.activeFocus ? 1 : 0
+                            border.color: Theme.accentText
+                            activeFocusOnTab: true
+                            Accessible.role: Accessible.Button
+                            Accessible.name: L10n.deleteLabel + ": " + plRow.plName
+                            Accessible.onPressAction: sidebar.deletePlaylistRequested(plRow.plId, plRow.plName)
+                            Keys.onReturnPressed: event => {
+                                sidebar.deletePlaylistRequested(plRow.plId, plRow.plName)
+                                event.accepted = true
+                            }
+                            Keys.onEnterPressed: event => {
+                                sidebar.deletePlaylistRequested(plRow.plId, plRow.plName)
+                                event.accepted = true
+                            }
+                            Keys.onSpacePressed: event => {
+                                if (!event.isAutoRepeat)
+                                    sidebar.deletePlaylistRequested(plRow.plId, plRow.plName)
+                                event.accepted = true
+                            }
                             Icon {
                                 anchors.centerIn: parent
                                 name: "trash"
                                 size: 12
-                                color: delMouse.containsMouse ? Theme.danger : Theme.textSecondary
+                                color: (delMouse.containsMouse || delBtn.activeFocus)
+                                       ? Theme.danger : Theme.textSecondary
                             }
                             MouseArea {
                                 id: delMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: sidebar.deletePlaylistRequested(plRow.plId, plRow.plName)
+                                onClicked: {
+                                    delBtn.forceActiveFocus()
+                                    sidebar.deletePlaylistRequested(plRow.plId, plRow.plName)
+                                }
                             }
                             ToolTip.visible: delMouse.containsMouse
                             ToolTip.delay: 250

@@ -750,13 +750,26 @@ ApplicationWindow {
 
                     // Kompakte Download-Fortschrittsanzeige (Klick öffnet Warteschlange)
                     Rectangle {
+                        id: dlPill
                         visible: !win.lib.busy && win.downloader.busy
                         Layout.preferredHeight: 24
                         Layout.preferredWidth: Math.min(280, dlPillRow.implicitWidth + 16)
                         radius: Theme.radiusPill
-                        color: dlPillMouse.containsMouse ? Theme.bgSurfaceActive : Theme.accentSubtle
-                        border.width: 1
-                        border.color: Theme.borderAccent
+                        color: (dlPillMouse.containsMouse || dlPill.activeFocus)
+                               ? Theme.bgSurfaceActive : Theme.accentSubtle
+                        border.width: dlPill.activeFocus ? 2 : 1
+                        border.color: dlPill.activeFocus ? Theme.accentText : Theme.borderAccent
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.Button
+                        Accessible.name: L10n.openQueue
+                        Accessible.description: win.downloader.currentSummary
+                        Accessible.onPressAction: downloads.show()
+                        Keys.onReturnPressed: event => { downloads.show(); event.accepted = true }
+                        Keys.onEnterPressed: event => { downloads.show(); event.accepted = true }
+                        Keys.onSpacePressed: event => {
+                            if (!event.isAutoRepeat) downloads.show()
+                            event.accepted = true
+                        }
 
                         RowLayout {
                             id: dlPillRow
@@ -785,7 +798,10 @@ ApplicationWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: downloads.show()
+                            onClicked: {
+                                dlPill.forceActiveFocus()
+                                downloads.show()
+                            }
                         }
                         ToolTip.visible: dlPillMouse.containsMouse
                         ToolTip.delay: 300
@@ -810,7 +826,7 @@ ApplicationWindow {
                             Repeater {
                                 model: [
                                     { id: "compact", label: "S", tip: L10n.compactCards },
-                                    { id: "normal", label: "M", tip: "Standard-Karten" },
+                                    { id: "normal", label: "M", tip: L10n.normalCards },
                                     { id: "large", label: "L", tip: L10n.largeCards }
                                 ]
                                 delegate: Rectangle {
@@ -823,7 +839,21 @@ ApplicationWindow {
                                     height: 16
                                     radius: 3
                                     color: sel ? Theme.bgSurfaceElevated
-                                         : (dMouse.containsMouse ? Theme.bgSurface : "transparent")
+                                         : ((dMouse.containsMouse || dBtn.activeFocus) ? Theme.bgSurface : "transparent")
+                                    border.width: dBtn.activeFocus ? 1 : 0
+                                    border.color: Theme.accentText
+                                    activeFocusOnTab: true
+                                    Accessible.role: Accessible.RadioButton
+                                    Accessible.name: String(dBtn.modelData.tip)
+                                    Accessible.checkable: true
+                                    Accessible.checked: dBtn.sel
+                                    Accessible.onPressAction: win.cardDensity = dBtn.dId
+                                    Keys.onReturnPressed: event => { win.cardDensity = dBtn.dId; event.accepted = true }
+                                    Keys.onEnterPressed: event => { win.cardDensity = dBtn.dId; event.accepted = true }
+                                    Keys.onSpacePressed: event => {
+                                        if (!event.isAutoRepeat) win.cardDensity = dBtn.dId
+                                        event.accepted = true
+                                    }
                                     Label {
                                         anchors.centerIn: parent
                                         text: String(dBtn.modelData.label)
@@ -836,7 +866,10 @@ ApplicationWindow {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: win.cardDensity = dBtn.dId
+                                        onClicked: {
+                                            dBtn.forceActiveFocus()
+                                            win.cardDensity = dBtn.dId
+                                        }
                                     }
                                     ToolTip.visible: dMouse.containsMouse
                                     ToolTip.delay: 300

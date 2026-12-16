@@ -3,6 +3,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QSet>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QUrl>
@@ -384,4 +385,83 @@ TEST_CASE("Library pagination: matchedCount, hasMore und loadMore", "[library][p
     REQUIRE(lib.rowCount() == 105);
     REQUIRE(lib.matchedCount() == 105);
     REQUIRE_FALSE(lib.hasMore());
+}
+
+TEST_CASE("Library pagination: matchedCount bleibt bei nicht geladenen Zeilen korrekt",
+          "[library][pagination]") {
+    QTemporaryDir dir;
+    REQUIRE(dir.isValid());
+    const QString dbPath = dir.filePath("lib.db");
+    const QString thumbDir = dir.filePath("thumbs");
+    QList<qint64> insertedIds;
+    qint64 playlistId = 0;
+
+    {
+        Database db;
+        REQUIRE(db.open(dbPath).has_value());
+        QList<ImportItem> items;
+        items.reserve(105);
+        for (int i = 0; i < 105; ++i) {
+            items.push_back(ImportItem{
+                .media = Media{.path = QStringLiteral("/v/%1.mp4").arg(i),
+                               .title = QStringLiteral("Video %1").arg(i),
+                               .channel = QStringLiteral("Kanal"),
+                               .description = QString(),
+                               .hash = QStringLiteral("hash-%1").arg(i),
+                               .duration = 60.0,
+                               .fps = 30.0,
+                               .width = 1280,
+                               .height = 720,
+                               .size = 1024},
+                .oldPathMissing = false,
+            });
+        }
+        const auto sum = db.batchInsert(items);
+        REQUIRE(sum.added == 105);
+        insertedIds = sum.insertedIds;
+        const auto pl = db.createPlaylist(QStringLiteral("Gross"));
+        REQUIRE(pl.has_value());
+        playlistId = *pl;
+        for (qint64 id : insertedIds) {
+            REQUIRE(db.addToPlaylist(playlistId, id).value_or(false));
+        }
+    }
+
+    Library lib;
+    REQUIRE(lib.open(dbPath, thumbDir).has_value());
+    lib.setFilter({{"playlist", playlistId}});
+    REQUIRE(lib.rowCount() == 100);
+    REQUIRE(lib.matchedCount() == 105);
+    REQUIRE(lib.hasMore());
+
+    QSet<qint64> loadedIds;
+    for (int i = 0; i < lib.rowCount(); ++i) {
+        loadedIds.insert(lib.get(i).value("id").toLongLong());
+    }
+    QList<qint64> unloadedIds;
+    for (qint64 id : insertedIds) {
+        if (!loadedIds.contains(id)) {
+            unloadedIds.push_back(id);
+        }
+    }
+    REQUIRE(unloadedIds.size() >= 2);
+
+    REQUIRE(lib.removeFromPlaylist(playlistId, unloadedIds.at(0)));
+    CHECK(lib.matchedCount() == 104);
+    CHECK(lib.rowCount() == 100);
+    CHECK(lib.hasMore());
+
+    const int revBefore = lib.thumbnailRevision();
+    QSignalSpy thumbSpy(&lib, &Library::thumbnailsChanged);
+    REQUIRE(lib.deleteVideo(unloadedIds.at(1)));
+    CHECK(lib.matchedCount() == 103);
+    CHECK(lib.rowCount() == 100);
+    CHECK(lib.hasMore());
+    CHECK(lib.thumbnailRevision() > revBefore);
+    CHECK(thumbSpy.count() >= 1);
+
+    lib.loadMore();
+    CHECK(lib.rowCount() == 103);
+    CHECK(lib.matchedCount() == 103);
+    CHECK_FALSE(lib.hasMore());
 }

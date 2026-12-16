@@ -26,12 +26,10 @@ namespace {
 
 void installTranslations(QApplication& app, std::vector<std::unique_ptr<QTranslator>>& storage) {
     const QString path = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
-    const QLocale germanLocale(QLocale::German);
-    const QLocale systemLocale;
+    const QLocale appLocale(AppI18n::isGerman() ? QLocale::German : QLocale::English);
     for (const char* catalog : {"qtbase", "qtdeclarative"}) {
         auto translator = std::make_unique<QTranslator>();
-        if (translator->load(germanLocale, QLatin1StringView(catalog), "_", path) ||
-            translator->load(systemLocale, QLatin1StringView(catalog), "_", path)) {
+        if (translator->load(appLocale, QLatin1StringView(catalog), "_", path)) {
             app.installTranslator(translator.get());
             storage.push_back(std::move(translator));
         }
@@ -60,6 +58,16 @@ int main(int argc, char* argv[]) {
         qputenv("PATH", oldPath.isEmpty() ? binDir : (binDir + ':' + oldPath));
     }
 
+    QSettings settings(QSettings::IniFormat, QSettings::UserScope, QStringLiteral("Filmspind"),
+                       QStringLiteral("filmspind"));
+    QString savedLang = settings.value(QStringLiteral("uiLanguage")).toString();
+    if (savedLang != QStringLiteral("de") && savedLang != QStringLiteral("en")) {
+        // Prefer system language when unset: English systems get English UI.
+        savedLang =
+            (QLocale::system().language() == QLocale::German) ? QStringLiteral("de") : QStringLiteral("en");
+    }
+    AppI18n::setLanguage(savedLang);
+
     std::vector<std::unique_ptr<QTranslator>> translators;
     installTranslations(app, translators);
 
@@ -74,9 +82,6 @@ int main(int argc, char* argv[]) {
         }
         return 1;
     }
-
-    QSettings settings(QSettings::IniFormat, QSettings::UserScope, QStringLiteral("Filmspind"),
-                       QStringLiteral("filmspind"));
 
     Downloader downloader(&library);
     const QString savedDlDir =
@@ -112,16 +117,7 @@ int main(int argc, char* argv[]) {
         savedDensity == QStringLiteral("large")) {
         window->setProperty("cardDensity", savedDensity);
     }
-    {
-        QString savedLang = settings.value(QStringLiteral("uiLanguage")).toString();
-        if (savedLang != QStringLiteral("de") && savedLang != QStringLiteral("en")) {
-            // Prefer system language when unset: English systems get English UI.
-            savedLang = (QLocale::system().language() == QLocale::German) ? QStringLiteral("de")
-                                                                          : QStringLiteral("en");
-        }
-        window->setProperty("uiLanguage", savedLang);
-        AppI18n::setLanguage(savedLang);
-    }
+    window->setProperty("uiLanguage", savedLang);
     QSize savedSize = settings.value(QStringLiteral("size"), window->size()).toSize();
     if (savedSize.isValid()) {
         int targetW = std::max(savedSize.width(), window->minimumWidth());

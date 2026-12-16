@@ -34,7 +34,9 @@ Rectangle {
     readonly property var paletteColors: Theme.channelPalette(videoChannel || videoTitle)
     readonly property bool hovered: rowHover.hovered || rowMouse.containsMouse ||
                                     playMouse.containsMouse || moreMouse.containsMouse ||
-                                    watchMouse.containsMouse || chMouse.containsMouse
+                                    watchMouse.containsMouse || chMouse.containsMouse ||
+                                    row.activeFocus || playBtn.activeFocus || watchBtn.activeFocus ||
+                                    moreBtn.activeFocus || chLbl.activeFocus
     readonly property string thumbSource: (lib && lib.thumbnailRevision >= 0)
         ? lib.thumbnailUrl(videoHash, videoPath, videoDuration)
         : ""
@@ -45,8 +47,20 @@ Rectangle {
     height: 76
     radius: Theme.radiusMd
     color: hovered ? Theme.bgSurfaceHover : Theme.bgSurface
-    border.width: isCurrent ? 2 : 1
-    border.color: isCurrent ? Theme.borderFocus : (hovered ? Theme.borderStrong : Theme.borderSubtle)
+    border.width: (isCurrent || activeFocus) ? 2 : 1
+    border.color: isCurrent ? Theme.borderFocus
+                : (activeFocus ? Theme.accentText : (hovered ? Theme.borderStrong : Theme.borderSubtle))
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Button
+    Accessible.name: videoTitle
+    Accessible.description: videoChannel
+    Accessible.onPressAction: row.activated()
+    Keys.onReturnPressed: event => { row.activated(); event.accepted = true }
+    Keys.onEnterPressed: event => { row.activated(); event.accepted = true }
+    Keys.onSpacePressed: event => {
+        if (!event.isAutoRepeat) row.activated()
+        event.accepted = true
+    }
     Behavior on border.color { ColorAnimation { duration: 100 } }
 
     HoverHandler {
@@ -60,6 +74,7 @@ Rectangle {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
         onClicked: event => {
+            row.forceActiveFocus()
             if (event.button === Qt.RightButton) {
                 row.contextRequested()
             } else {
@@ -142,22 +157,43 @@ Rectangle {
                 visible: opacity > 0.01
                 Behavior on opacity { NumberAnimation { duration: 100 } }
                 Item {
+                    id: playBtn
                     anchors.centerIn: parent
                     width: 28
                     height: 28
                     scale: playMouse.containsMouse ? 1.08 : 1.0
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: L10n.t("Abspielen", "Play")
+                    Accessible.onPressAction: row.playRequested()
+                    Keys.onReturnPressed: event => { row.playRequested(); event.accepted = true }
+                    Keys.onEnterPressed: event => { row.playRequested(); event.accepted = true }
+                    Keys.onSpacePressed: event => {
+                        if (!event.isAutoRepeat) row.playRequested()
+                        event.accepted = true
+                    }
                     Behavior on scale { NumberAnimation { duration: 100 } }
                     Icon {
                         anchors.fill: parent
                         name: "play"
                         size: 28
                     }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: width / 2
+                        color: "transparent"
+                        border.width: playBtn.activeFocus ? 2 : 0
+                        border.color: Theme.accentText
+                    }
                     MouseArea {
                         id: playMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: row.playRequested()
+                        onClicked: {
+                            playBtn.forceActiveFocus()
+                            row.playRequested()
+                        }
                     }
                 }
             }
@@ -188,14 +224,26 @@ Rectangle {
                 spacing: 8
 
                 Label {
+                    id: chLbl
                     text: row.videoChannel || L10n.unknownChannel
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
                     Layout.maximumWidth: 200
                     font.pixelSize: 12
-                    font.underline: row.videoChannel.length > 0 && chMouse.containsMouse
-                    color: (row.videoChannel.length > 0 && chMouse.containsMouse)
+                    font.underline: row.videoChannel.length > 0 && (chMouse.containsMouse || chLbl.activeFocus)
+                    color: (row.videoChannel.length > 0 && (chMouse.containsMouse || chLbl.activeFocus))
                            ? Theme.accentText : Theme.textSecondary
+                    activeFocusOnTab: row.videoChannel.length > 0
+                    Accessible.role: Accessible.Link
+                    Accessible.name: L10n.filterByChannel
+                    Accessible.description: row.videoChannel
+                    Accessible.onPressAction: row.channelClicked(row.videoChannel)
+                    Keys.onReturnPressed: event => { row.channelClicked(row.videoChannel); event.accepted = true }
+                    Keys.onEnterPressed: event => { row.channelClicked(row.videoChannel); event.accepted = true }
+                    Keys.onSpacePressed: event => {
+                        if (!event.isAutoRepeat) row.channelClicked(row.videoChannel)
+                        event.accepted = true
+                    }
 
                     MouseArea {
                         id: chMouse
@@ -203,7 +251,10 @@ Rectangle {
                         hoverEnabled: row.videoChannel.length > 0
                         enabled: row.videoChannel.length > 0
                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: row.channelClicked(row.videoChannel)
+                        onClicked: {
+                            chLbl.forceActiveFocus()
+                            row.channelClicked(row.videoChannel)
+                        }
                     }
                 }
 
@@ -224,9 +275,20 @@ Rectangle {
                             height: 18
                             width: Math.min(92, chipLbl.implicitWidth + 10)
                             radius: Theme.radiusPill
-                            color: Format.withAlpha(hex, chipMouse.containsMouse ? 0.24 : 0.14)
-                            border.width: 1
-                            border.color: Format.withAlpha(hex, chipMouse.containsMouse ? 0.7 : 0.35)
+                            color: Format.withAlpha(hex, (chipMouse.containsMouse || chip.activeFocus) ? 0.24 : 0.14)
+                            border.width: chip.activeFocus ? 2 : 1
+                            border.color: chip.activeFocus ? Theme.accentText
+                                        : Format.withAlpha(hex, chipMouse.containsMouse ? 0.7 : 0.35)
+                            activeFocusOnTab: true
+                            Accessible.role: Accessible.Button
+                            Accessible.name: L10n.t("Tag filtern: ", "Filter tag: ") + chip.modelData
+                            Accessible.onPressAction: row.tagClicked(chip.modelData)
+                            Keys.onReturnPressed: event => { row.tagClicked(chip.modelData); event.accepted = true }
+                            Keys.onEnterPressed: event => { row.tagClicked(chip.modelData); event.accepted = true }
+                            Keys.onSpacePressed: event => {
+                                if (!event.isAutoRepeat) row.tagClicked(chip.modelData)
+                                event.accepted = true
+                            }
 
                             Label {
                                 id: chipLbl
@@ -245,7 +307,10 @@ Rectangle {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: row.tagClicked(chip.modelData)
+                                onClicked: {
+                                    chip.forceActiveFocus()
+                                    row.tagClicked(chip.modelData)
+                                }
                             }
                         }
                     }
@@ -310,15 +375,29 @@ Rectangle {
 
         // 1-Klick Gesehen-Toggle
         Rectangle {
+            id: watchBtn
             Layout.preferredWidth: 24
             Layout.preferredHeight: 24
             radius: Theme.radiusPill
-            opacity: (row.videoWatched || row.hovered) ? 1.0 : 0.25
+            opacity: (row.videoWatched || row.hovered || watchBtn.activeFocus) ? 1.0 : 0.25
             color: row.videoWatched ? Theme.successSubtle
-                 : (watchMouse.containsMouse ? Theme.bgSurfaceElevated : "transparent")
-            border.width: 1
-            border.color: row.videoWatched ? Theme.success
-                        : (watchMouse.containsMouse ? Theme.textSecondary : Theme.borderDefault)
+                 : ((watchMouse.containsMouse || watchBtn.activeFocus) ? Theme.bgSurfaceElevated : "transparent")
+            border.width: watchBtn.activeFocus ? 2 : 1
+            border.color: watchBtn.activeFocus ? Theme.accentText
+                        : (row.videoWatched ? Theme.success
+                           : (watchMouse.containsMouse ? Theme.textSecondary : Theme.borderDefault))
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button
+            Accessible.name: row.videoWatched ? L10n.markUnwatched : L10n.markWatched
+            Accessible.checkable: true
+            Accessible.checked: row.videoWatched
+            Accessible.onPressAction: row.toggleWatchedRequested()
+            Keys.onReturnPressed: event => { row.toggleWatchedRequested(); event.accepted = true }
+            Keys.onEnterPressed: event => { row.toggleWatchedRequested(); event.accepted = true }
+            Keys.onSpacePressed: event => {
+                if (!event.isAutoRepeat) row.toggleWatchedRequested()
+                event.accepted = true
+            }
 
             Icon {
                 anchors.centerIn: parent
@@ -331,7 +410,10 @@ Rectangle {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: row.toggleWatchedRequested()
+                onClicked: {
+                    watchBtn.forceActiveFocus()
+                    row.toggleWatchedRequested()
+                }
             }
             ToolTip.visible: watchMouse.containsMouse
             ToolTip.delay: 250
@@ -340,10 +422,24 @@ Rectangle {
 
         // Menü-Button
         Rectangle {
+            id: moreBtn
             Layout.preferredWidth: 28
             Layout.preferredHeight: 28
             radius: Theme.radiusSm
-            color: moreMouse.containsMouse ? Theme.bgSurfaceElevated : "transparent"
+            color: (moreMouse.containsMouse || moreBtn.activeFocus)
+                   ? Theme.bgSurfaceElevated : "transparent"
+            border.width: moreBtn.activeFocus ? 2 : 0
+            border.color: Theme.accentText
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button
+            Accessible.name: L10n.t("Weitere Aktionen", "More actions")
+            Accessible.onPressAction: row.contextRequested()
+            Keys.onReturnPressed: event => { row.contextRequested(); event.accepted = true }
+            Keys.onEnterPressed: event => { row.contextRequested(); event.accepted = true }
+            Keys.onSpacePressed: event => {
+                if (!event.isAutoRepeat) row.contextRequested()
+                event.accepted = true
+            }
             Icon {
                 anchors.centerIn: parent
                 name: "more"
@@ -355,7 +451,10 @@ Rectangle {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: row.contextRequested()
+                onClicked: {
+                    moreBtn.forceActiveFocus()
+                    row.contextRequested()
+                }
             }
             ToolTip.visible: moreMouse.containsMouse
             ToolTip.delay: 300

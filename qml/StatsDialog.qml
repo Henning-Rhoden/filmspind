@@ -384,9 +384,35 @@ Dialog {
                                         height: tagLbl.implicitHeight + 10
                                         width: Math.min(Math.max(48, tagCloudFlow.width), tagLbl.implicitWidth + 18)
                                         radius: Theme.radiusPill
-                                        color: Format.withAlpha(hex, tagMouse.containsMouse ? 0.25 : 0.13)
-                                        border.width: 1
-                                        border.color: Format.withAlpha(hex, tagMouse.containsMouse ? 0.7 : 0.35)
+                                        color: Format.withAlpha(hex, (tagMouse.containsMouse || tagPill.activeFocus) ? 0.25 : 0.13)
+                                        border.width: tagPill.activeFocus ? 2 : 1
+                                        border.color: tagPill.activeFocus ? Theme.accentText
+                                                    : Format.withAlpha(hex, tagMouse.containsMouse ? 0.7 : 0.35)
+                                        activeFocusOnTab: true
+                                        Accessible.role: Accessible.Button
+                                        Accessible.name: L10n.t("Nach Tag filtern: ", "Filter by tag: ")
+                                            + tagPill.tName
+                                        Accessible.onPressAction: {
+                                            dlg.tagSelected(tagPill.tName)
+                                            dlg.close()
+                                        }
+                                        Keys.onReturnPressed: event => {
+                                            dlg.tagSelected(tagPill.tName)
+                                            dlg.close()
+                                            event.accepted = true
+                                        }
+                                        Keys.onEnterPressed: event => {
+                                            dlg.tagSelected(tagPill.tName)
+                                            dlg.close()
+                                            event.accepted = true
+                                        }
+                                        Keys.onSpacePressed: event => {
+                                            if (!event.isAutoRepeat) {
+                                                dlg.tagSelected(tagPill.tName)
+                                                dlg.close()
+                                            }
+                                            event.accepted = true
+                                        }
 
                                         Label {
                                             id: tagLbl
@@ -406,6 +432,7 @@ Dialog {
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
+                                                tagPill.forceActiveFocus()
                                                 dlg.tagSelected(tagPill.tName)
                                                 dlg.close()
                                             }

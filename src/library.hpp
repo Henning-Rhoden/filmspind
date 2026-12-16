@@ -178,6 +178,7 @@ class Library : public QAbstractListModel {
     void reloadPlaylists();
     void reloadChannels();
     void reloadColors();
+    void refreshMatchedCount();
     void reloadAllMeta();
     void refreshSingleRow(qint64 id);
     void onBatchReady(const QList<ImportItem>& items);

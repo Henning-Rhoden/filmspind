@@ -55,9 +55,20 @@ Rectangle {
                 height: 24
                 width: Math.min(Math.max(48, flow.width), pillRow.implicitWidth + 14)
                 radius: Theme.radiusPill
-                color: Format.withAlpha(tint, pillMouse.containsMouse ? 0.22 : 0.13)
-                border.width: 1
-                border.color: Format.withAlpha(tint, pillMouse.containsMouse ? 0.65 : 0.35)
+                color: Format.withAlpha(tint, (pillMouse.containsMouse || pill.activeFocus) ? 0.22 : 0.13)
+                border.width: pill.activeFocus ? 2 : 1
+                border.color: pill.activeFocus ? Theme.accentText
+                                                    : Format.withAlpha(tint, pillMouse.containsMouse ? 0.65 : 0.35)
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: L10n.t("Filter entfernen: ", "Remove filter: ") + pill.fullText
+                Accessible.onPressAction: strip.removeChip(pill.key)
+                Keys.onReturnPressed: event => { strip.removeChip(pill.key); event.accepted = true }
+                Keys.onEnterPressed: event => { strip.removeChip(pill.key); event.accepted = true }
+                Keys.onSpacePressed: event => {
+                    if (!event.isAutoRepeat) strip.removeChip(pill.key)
+                    event.accepted = true
+                }
 
                 Row {
                     id: pillRow
@@ -99,7 +110,10 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: strip.removeChip(pill.key)
+                    onClicked: {
+                        pill.forceActiveFocus()
+                        strip.removeChip(pill.key)
+                    }
                 }
 
                 ToolTip {
@@ -127,11 +141,24 @@ Rectangle {
         }
 
         Rectangle {
+            id: clearBtn
             visible: strip.hasChips && strip.chips.length >= 2
             height: 24
             width: clearLbl.implicitWidth + 14
             radius: Theme.radiusPill
-            color: clearMouse.containsMouse ? Theme.bgSurfaceHover : "transparent"
+            color: (clearMouse.containsMouse || clearBtn.activeFocus) ? Theme.bgSurfaceHover : "transparent"
+            border.width: clearBtn.activeFocus ? 2 : 0
+            border.color: Theme.accentText
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button
+            Accessible.name: L10n.clearAllFilters
+            Accessible.onPressAction: strip.clearAll()
+            Keys.onReturnPressed: event => { strip.clearAll(); event.accepted = true }
+            Keys.onEnterPressed: event => { strip.clearAll(); event.accepted = true }
+            Keys.onSpacePressed: event => {
+                if (!event.isAutoRepeat) strip.clearAll()
+                event.accepted = true
+            }
 
             Label {
                 id: clearLbl
@@ -139,14 +166,17 @@ Rectangle {
                 text: L10n.clearAllFilters
                 font.pixelSize: 11
                 font.weight: Font.Medium
-                color: clearMouse.containsMouse ? Theme.textPrimary : Theme.textMuted
+                color: (clearMouse.containsMouse || clearBtn.activeFocus) ? Theme.textPrimary : Theme.textMuted
             }
             MouseArea {
                 id: clearMouse
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: strip.clearAll()
+                onClicked: {
+                    clearBtn.forceActiveFocus()
+                    strip.clearAll()
+                }
             }
         }
     }

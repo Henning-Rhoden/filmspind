@@ -27,6 +27,7 @@ Dialog {
         L10n.t("Statistiken, Tag-Wolke & Zeitreihe", "Statistics, tag cloud & timeline"),
         L10n.t("Export als M3U, M3U8, JSON & CSV", "Export as M3U, M3U8, JSON & CSV"),
         L10n.t("Echte Pagination & schnelles Nachladen", "True pagination & fast incremental loading"),
+        L10n.t("Tastatur- & Screenreader-Zugänglichkeit", "Keyboard & screen reader accessibility"),
         L10n.t("UI-Sprache Deutsch / English inkl. Fehlermeldungen", "UI language German / English incl. error messages")
     ]
 
@@ -318,13 +319,16 @@ Dialog {
 
                             // Klickbarer X-Account-Button
                             Rectangle {
+                                id: xButton
                                 objectName: "xProfileButton"
                                 Layout.preferredHeight: 34
                                 Layout.preferredWidth: xBtnRow.implicitWidth + 22
                                 radius: Theme.radiusPill
-                                color: xMouse.containsMouse ? Theme.bgSurfaceElevated : Theme.bgCanvas
-                                border.width: activeFocus ? 2 : 1
-                                border.color: (xMouse.containsMouse || activeFocus) ? Theme.borderAccent : Theme.borderStrong
+                                color: (xMouse.containsMouse || xButton.activeFocus)
+                                       ? Theme.bgSurfaceElevated : Theme.bgCanvas
+                                border.width: xButton.activeFocus ? 2 : 1
+                                border.color: (xMouse.containsMouse || xButton.activeFocus)
+                                              ? Theme.borderAccent : Theme.borderStrong
                                 Behavior on border.color { ColorAnimation { duration: 120 } }
                                 activeFocusOnTab: true
                                 Accessible.role: Accessible.Button
@@ -354,6 +358,7 @@ Dialog {
                                     }
                                 }
 
+                                Accessible.onPressAction: Qt.openUrlExternally("https://x.com/Henne_Real")
                                 Keys.onReturnPressed: event => {
                                     Qt.openUrlExternally("https://x.com/Henne_Real")
                                     event.accepted = true
@@ -372,7 +377,7 @@ Dialog {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        forceActiveFocus()
+                                        xButton.forceActiveFocus()
                                         Qt.openUrlExternally("https://x.com/Henne_Real")
                                     }
                                 }

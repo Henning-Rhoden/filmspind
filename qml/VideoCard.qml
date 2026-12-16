@@ -34,7 +34,9 @@ Rectangle {
     readonly property var paletteColors: Theme.channelPalette(videoChannel || videoTitle)
     readonly property bool hovered: cardHover.hovered || cardMouse.containsMouse ||
                                     playMouse.containsMouse || moreMouse.containsMouse ||
-                                    watchMouse.containsMouse || chMouse.containsMouse
+                                    watchMouse.containsMouse || chMouse.containsMouse ||
+                                    card.activeFocus || playBtn.activeFocus || watchBtn.activeFocus ||
+                                    moreBtn.activeFocus || chLbl.activeFocus
     readonly property string thumbSource: (lib && lib.thumbnailRevision >= 0)
         ? lib.thumbnailUrl(videoHash, videoPath, videoDuration)
         : ""
@@ -42,8 +44,20 @@ Rectangle {
 
     radius: Theme.radiusMd
     color: hovered ? Theme.bgSurfaceHover : Theme.bgSurface
-    border.width: isCurrent ? 2 : 1
-    border.color: isCurrent ? Theme.borderFocus : (hovered ? Theme.borderStrong : Theme.borderSubtle)
+    border.width: (isCurrent || activeFocus) ? 2 : 1
+    border.color: isCurrent ? Theme.borderFocus
+                : (activeFocus ? Theme.accentText : (hovered ? Theme.borderStrong : Theme.borderSubtle))
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Button
+    Accessible.name: videoTitle
+    Accessible.description: videoChannel
+    Accessible.onPressAction: card.activated()
+    Keys.onReturnPressed: event => { card.activated(); event.accepted = true }
+    Keys.onEnterPressed: event => { card.activated(); event.accepted = true }
+    Keys.onSpacePressed: event => {
+        if (!event.isAutoRepeat) card.activated()
+        event.accepted = true
+    }
     Behavior on color { ColorAnimation { duration: 110 } }
     Behavior on border.color { ColorAnimation { duration: 110 } }
 
@@ -58,6 +72,7 @@ Rectangle {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
         onClicked: event => {
+            card.forceActiveFocus()
             if (event.button === Qt.RightButton) {
                 card.contextRequested()
             } else {
@@ -142,10 +157,21 @@ Rectangle {
             Behavior on opacity { NumberAnimation { duration: 130 } }
 
             Item {
+                id: playBtn
                 anchors.centerIn: parent
                 width: card.compact ? 38 : 44
                 height: width
                 scale: playMouse.containsMouse ? 1.08 : 1.0
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: L10n.t("Abspielen", "Play")
+                Accessible.onPressAction: card.playRequested()
+                Keys.onReturnPressed: event => { card.playRequested(); event.accepted = true }
+                Keys.onEnterPressed: event => { card.playRequested(); event.accepted = true }
+                Keys.onSpacePressed: event => {
+                    if (!event.isAutoRepeat) card.playRequested()
+                    event.accepted = true
+                }
                 Behavior on scale { NumberAnimation { duration: 100 } }
 
                 Icon {
@@ -153,13 +179,23 @@ Rectangle {
                     name: "play"
                     size: card.compact ? 38 : 44
                 }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: "transparent"
+                    border.width: playBtn.activeFocus ? 2 : 0
+                    border.color: Theme.accentText
+                }
 
                 MouseArea {
                     id: playMouse
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: card.playRequested()
+                    onClicked: {
+                        playBtn.forceActiveFocus()
+                        card.playRequested()
+                    }
                 }
                 ToolTip.visible: playMouse.containsMouse
                 ToolTip.delay: 250
@@ -196,16 +232,30 @@ Rectangle {
             spacing: 5
 
             Rectangle {
-                visible: card.videoWatched || card.hovered
+                id: watchBtn
+                visible: card.videoWatched || card.hovered || watchBtn.activeFocus
                 width: 24
                 height: 24
                 radius: Theme.radiusPill
                 color: card.videoWatched
-                     ? (watchMouse.containsMouse ? Theme.successSubtle : Theme.bgBadgeDark)
-                     : (watchMouse.containsMouse ? Theme.bgSurfaceElevated : Theme.bgBadgeDark)
-                border.width: 1
-                border.color: card.videoWatched ? Theme.success
-                            : (watchMouse.containsMouse ? Theme.textSecondary : Theme.borderDefault)
+                     ? ((watchMouse.containsMouse || watchBtn.activeFocus) ? Theme.successSubtle : Theme.bgBadgeDark)
+                     : ((watchMouse.containsMouse || watchBtn.activeFocus) ? Theme.bgSurfaceElevated : Theme.bgBadgeDark)
+                border.width: watchBtn.activeFocus ? 2 : 1
+                border.color: watchBtn.activeFocus ? Theme.accentText
+                            : (card.videoWatched ? Theme.success
+                               : (watchMouse.containsMouse ? Theme.textSecondary : Theme.borderDefault))
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: card.videoWatched ? L10n.markUnwatched : L10n.markWatched
+                Accessible.checkable: true
+                Accessible.checked: card.videoWatched
+                Accessible.onPressAction: card.toggleWatchedRequested()
+                Keys.onReturnPressed: event => { card.toggleWatchedRequested(); event.accepted = true }
+                Keys.onEnterPressed: event => { card.toggleWatchedRequested(); event.accepted = true }
+                Keys.onSpacePressed: event => {
+                    if (!event.isAutoRepeat) card.toggleWatchedRequested()
+                    event.accepted = true
+                }
 
                 Icon {
                     anchors.centerIn: parent
@@ -218,7 +268,10 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: card.toggleWatchedRequested()
+                    onClicked: {
+                        watchBtn.forceActiveFocus()
+                        card.toggleWatchedRequested()
+                    }
                 }
                 ToolTip.visible: watchMouse.containsMouse
                 ToolTip.delay: 250
@@ -226,13 +279,26 @@ Rectangle {
             }
 
             Rectangle {
-                visible: card.hovered
+                id: moreBtn
+                visible: card.hovered || moreBtn.activeFocus
                 width: 24
                 height: 24
                 radius: Theme.radiusPill
-                color: moreMouse.containsMouse ? Theme.bgSurfaceElevated : Theme.bgBadgeDark
-                border.width: 1
-                border.color: moreMouse.containsMouse ? Theme.textSecondary : Theme.borderDefault
+                color: (moreMouse.containsMouse || moreBtn.activeFocus)
+                       ? Theme.bgSurfaceElevated : Theme.bgBadgeDark
+                border.width: moreBtn.activeFocus ? 2 : 1
+                border.color: moreBtn.activeFocus ? Theme.accentText
+                            : (moreMouse.containsMouse ? Theme.textSecondary : Theme.borderDefault)
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: L10n.t("Weitere Aktionen", "More actions")
+                Accessible.onPressAction: card.contextRequested()
+                Keys.onReturnPressed: event => { card.contextRequested(); event.accepted = true }
+                Keys.onEnterPressed: event => { card.contextRequested(); event.accepted = true }
+                Keys.onSpacePressed: event => {
+                    if (!event.isAutoRepeat) card.contextRequested()
+                    event.accepted = true
+                }
 
                 Icon {
                     anchors.centerIn: parent
@@ -245,7 +311,10 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: card.contextRequested()
+                    onClicked: {
+                        moreBtn.forceActiveFocus()
+                        card.contextRequested()
+                    }
                 }
                 ToolTip.visible: moreMouse.containsMouse
                 ToolTip.delay: 250
@@ -360,9 +429,20 @@ Rectangle {
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 font.pixelSize: card.compact ? 11 : 12
-                font.underline: card.videoChannel.length > 0 && chMouse.containsMouse
-                color: (card.videoChannel.length > 0 && chMouse.containsMouse)
+                font.underline: card.videoChannel.length > 0 && (chMouse.containsMouse || chLbl.activeFocus)
+                color: (card.videoChannel.length > 0 && (chMouse.containsMouse || chLbl.activeFocus))
                        ? Theme.accentText : Theme.textSecondary
+                activeFocusOnTab: card.videoChannel.length > 0
+                Accessible.role: Accessible.Link
+                Accessible.name: L10n.filterByChannel
+                Accessible.description: card.videoChannel
+                Accessible.onPressAction: card.channelClicked(card.videoChannel)
+                Keys.onReturnPressed: event => { card.channelClicked(card.videoChannel); event.accepted = true }
+                Keys.onEnterPressed: event => { card.channelClicked(card.videoChannel); event.accepted = true }
+                Keys.onSpacePressed: event => {
+                    if (!event.isAutoRepeat) card.channelClicked(card.videoChannel)
+                    event.accepted = true
+                }
 
                 MouseArea {
                     id: chMouse
@@ -370,7 +450,10 @@ Rectangle {
                     hoverEnabled: card.videoChannel.length > 0
                     enabled: card.videoChannel.length > 0
                     cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: card.channelClicked(card.videoChannel)
+                    onClicked: {
+                        chLbl.forceActiveFocus()
+                        card.channelClicked(card.videoChannel)
+                    }
                 }
             }
 
@@ -400,9 +483,20 @@ Rectangle {
                     height: 20
                     width: Math.min(92, chipLbl.implicitWidth + 12)
                     radius: Theme.radiusPill
-                    color: Format.withAlpha(hex, chipMouse.containsMouse ? 0.24 : 0.14)
-                    border.width: 1
-                    border.color: Format.withAlpha(hex, chipMouse.containsMouse ? 0.7 : 0.35)
+                    color: Format.withAlpha(hex, (chipMouse.containsMouse || chip.activeFocus) ? 0.24 : 0.14)
+                    border.width: chip.activeFocus ? 2 : 1
+                    border.color: chip.activeFocus ? Theme.accentText
+                                : Format.withAlpha(hex, chipMouse.containsMouse ? 0.7 : 0.35)
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: L10n.t("Tag filtern: ", "Filter tag: ") + chip.modelData
+                    Accessible.onPressAction: card.tagClicked(chip.modelData)
+                    Keys.onReturnPressed: event => { card.tagClicked(chip.modelData); event.accepted = true }
+                    Keys.onEnterPressed: event => { card.tagClicked(chip.modelData); event.accepted = true }
+                    Keys.onSpacePressed: event => {
+                        if (!event.isAutoRepeat) card.tagClicked(chip.modelData)
+                        event.accepted = true
+                    }
 
                     Label {
                         id: chipLbl
@@ -421,7 +515,10 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: card.tagClicked(chip.modelData)
+                        onClicked: {
+                            chip.forceActiveFocus()
+                            card.tagClicked(chip.modelData)
+                        }
                     }
                 }
             }

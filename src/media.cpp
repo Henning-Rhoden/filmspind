@@ -316,7 +316,8 @@ std::expected<Media, ProbeError> probe(const QString& path, std::stop_token stop
         return std::unexpected(ProbeError{ProbeErrorKind::Cancelled, AppI18n::tr("Import cancelled")});
     }
     if (media.hash.isEmpty()) {
-        return std::unexpected(ProbeError{ProbeErrorKind::Unreadable, "Datei nicht lesbar: " + path});
+        return std::unexpected(
+            ProbeError{ProbeErrorKind::Unreadable, AppI18n::tr("File not readable: ") + path});
     }
     return media;
 }

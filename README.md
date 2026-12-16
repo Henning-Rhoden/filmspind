@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <code>Version 0.6.0</code> · <code>GNU GPL-3.0-or-later</code> · <code>C++23</code> · <code>Qt 6.8+</code> · <code>SQLite FTS5</code> · <code>Linux</code>
+  <code>Version 0.6.1</code> · <code>GNU GPL-3.0-or-later</code> · <code>C++23</code> · <code>Qt 6.8+</code> · <code>SQLite FTS5</code> · <code>Linux</code>
 </p>
 
 <p align="center">
@@ -38,6 +38,7 @@ Filmspind indexiert lokal gespeicherte Videodateien (z. B. aus `yt-dlp`) in eine
 - **Hybrider `yt-dlp`-Updater** – Zeigt Version, Quelle, `ffmpeg`- und JS-Runtime-Status (`deno` / `node` / `quickjs`) in den Dialogen *Downloads* und *Einstellungen*. Ein Klick auf **Aktualisieren** führt bei beschreibbarem Binary `yt-dlp --update` aus; bei schreibgeschützten Installationen (z. B. Flatpak `/app/bin` oder System-Paketmanager) lädt Filmspind automatisch das neueste offizielle Release mit **SHA-256-Prüfung** nach `$XDG_DATA_HOME/Filmspind/bin/yt-dlp` (inkl. *Zurücksetzen*-Option).
 - **Vorab-Duplikaterkennung & zuverlässiger Import** – Rekursiver Ordner-Import (ohne Symlink-Schleifen) per Dialog oder Drag & Drop mit Batch-Commits, Fortschrittsanzeige und Abbruch. Metadaten (inkl. YouTube-`video_id` und `source_url`) stammen aus `yt-dlp`-`.info.json`-Dateien und `ffprobe`. Bereits vorhandene Videos werden **vor** dem Download anhand der Video-ID erkannt; identische lokale Dateien per SHA-256 (1-MiB-Streaming), verschobene Dateien automatisch nachgezogen (inkl. Schutz für abgezogene Wechselmedien).
 - **Schnellaktionen & aktiver Filterfluss** – 1-Klick-Gesehen-Toggle direkt auf Karte und Listen-Zeile, Klick auf Kanalname oder Tag-Pill zum sofortigen Filtern, **aktive Filter-Chips** auch bei geschlossenem Filter-Panel (behält beim Zurücksetzen die aktive Ansicht bzw. Playlist bei), dezente **Toast-Benachrichtigungen** sowie **Ordner-Import per Drag & Drop**.
+- **Barrierefreie Tastaturbedienung** – Alle benutzerdefinierten Schaltflächen, Karten, Listen-Zeilen, Chips, Playlist-Aktionen und Dialog-Bedienelemente sind per `Tab` fokussierbar, mit `Enter`/`Leertaste` bedienbar und mit sichtbarem Fokusrahmen sowie `Accessible`-Metadaten für Screenreader ausgestattet. Playlist-Aktionen werden auch bei Tastaturfokus eingeblendet.
 - **Echte Video-Thumbnails mit XDG-Cache** – Liest `yt-dlp`-Sidecar-Bilder (`.webp`, `.jpg`, `.jpeg`, `.png`) oder extrahiert optional ein Vorschaubild über `ffmpeg`, skaliert asynchron auf maximal 480×270 JPEG und speichert atomar im Cache. Cache-Größe lässt sich in den **Einstellungen** (`Ctrl+,`) einsehen und mit einem Klick leeren.
 - **Blitzschnelle Suche & Filter** – SQLite-FTS5-Volltextsuche (diakritik-insensitiv, Prefix, `#tag`-Syntax) mit Debounce und `Esc`-Reset sowie ein animiertes Filter-Panel mit Zähler-Badge (Kanal, Tags mit UND/ODER, Dauer, Auflösung, Gesehen-Status, Bewertung inkl. *Unbewertet*, Importdatum).
 - **Tags & Playlists** – Unicode-/Umlaut-normalisierte Tags mit globaler Verwaltung (Umbenennen inkl. Zusammenführen, Löschen, freie Farbwahl) sowie 6 Farbvorlagen und Autocomplete im Detaildialog; Kanalnamen-Vorschläge direkt nach dem Import; lokale, sortierbare Playlists mit Live-Videozähler.
@@ -78,6 +79,7 @@ Filmspind indexiert lokal gespeicherte Videodateien (z. B. aus `yt-dlp`) in eine
 | `F1` | Tastenkürzel-Übersicht öffnen |
 | `Esc` | Suchfeld leeren oder Filterleiste schließen |
 | `Pfeiltasten` | Navigation im Raster, in der Liste oder im Detaildialog (`←`/`→`) |
+| `Tab` | Fokus zum nächsten Bedienelement bewegen |
 | `Enter` / `Space` | Ausgewähltes Video in der Detailansicht öffnen |
 | `Ctrl+Q` | Anwendung beenden |
 
@@ -142,6 +144,8 @@ cmake --build --preset ci
 cmake --build --preset ci --target filmspind_core_qmllint
 ctest --preset ci --output-on-failure --no-tests=error
 ```
+
+Alle Targets werden mit `-Wall -Wextra -Wpedantic` gebaut. Release-Builds aktivieren zusätzlich Compiler-Hardening (`-fstack-protector-strong`, `-fstack-clash-protection`, `-ftrivial-auto-var-init=zero`, `_FORTIFY_SOURCE=3`).
 
 ### Systemweite Installation
 

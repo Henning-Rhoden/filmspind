@@ -60,8 +60,19 @@ Item {
         width: implicitWidth
         radius: Theme.radiusPill
         color: Theme.bgPopup
-        border.width: 1
-        border.color: Theme.borderStrong
+        border.width: box.activeFocus ? 2 : 1
+        border.color: box.activeFocus ? Theme.accentText : Theme.borderStrong
+        activeFocusOnTab: toast.shown
+        Accessible.role: Accessible.Button
+        Accessible.name: toast.message
+        Accessible.onPressAction: toast.dismiss()
+        Keys.onReturnPressed: event => { toast.dismiss(); event.accepted = true }
+        Keys.onEnterPressed: event => { toast.dismiss(); event.accepted = true }
+        Keys.onSpacePressed: event => {
+            if (!event.isAutoRepeat) toast.dismiss()
+            event.accepted = true
+        }
+        Keys.onEscapePressed: event => { toast.dismiss(); event.accepted = true }
 
         Row {
             id: row
@@ -89,7 +100,10 @@ Item {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: toast.dismiss()
+            onClicked: {
+                box.forceActiveFocus()
+                toast.dismiss()
+            }
         }
     }
 }

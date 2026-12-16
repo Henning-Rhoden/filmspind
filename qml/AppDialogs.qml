@@ -207,7 +207,7 @@ Item {
         onConfirmed: {
             const name = newNameField.text.trim()
             if (root.lib.createPlaylist(name)) {
-                root.feedback(L10n.t("Playlist „%1“ erstellt", "Playlist “%1” created").arg(name), "success")
+                root.feedback(L10n.t("Playlist „%1“ erstellt", "Playlist “%1” created").replace("%1", () => name), "success")
                 accept()
             }
         }

@@ -39,6 +39,8 @@
       <li xml:lang="de">Lokale, sortierbare Playlists, 5-Sterne-Bewertungen und Gesehen-Status</li>
       <li>Statistics charts and export to M3U, M3U8, JSON, and CSV</li>
       <li xml:lang="de">Statistiken mit Diagrammen sowie Export nach M3U, M3U8, JSON und CSV</li>
+      <li>Accessible keyboard navigation with focus rings and screen reader metadata</li>
+      <li xml:lang="de">Barrierefreie Tastaturbedienung mit Fokusrahmen und Screenreader-Metadaten</li>
     </ul>
   </description>
   <content_rating type="oars-1.1"/>
@@ -54,6 +56,12 @@
     <category>Video</category>
   </categories>
   <releases>
+    <release version="0.6.1" date="2026-12-16">
+      <description>
+        <p>Bug fix and hardening release: fixes QML placeholder localization and Qt translation selection, tightens control-character filtering and the temporary update-file handling, corrects pagination counts and thumbnail refresh after deletions, and adds full keyboard focus, focus rings, and screen reader metadata to custom controls. Release builds now enable compiler hardening and CI actions are pinned by commit SHA.</p>
+        <p xml:lang="de">Fehlerbehebungs- und Härtungsrelease: korrigiert QML-Platzhalterlokalisierung und Qt-Übersetzungsauswahl, verschärft die Steuerzeichenfilterung und die temporäre Update-Dateibehandlung, korrigiert Pagination-Zähler und Thumbnail-Aktualisierung nach dem Löschen und ergänzt vollständige Tastaturfokussierung, Fokusrahmen und Screenreader-Metadaten für eigene Bedienelemente. Release-Builds aktivieren jetzt Compiler-Hardening, und CI-Actions sind per Commit-SHA gepinnt.</p>
+      </description>
+    </release>
     <release version="0.6.0" date="2026-12-16">
       <description>
         <p>Localization and robustness release: completes German/English translations for error and status messages, adds true paginated loading with total match counts and a hash index for large libraries, splits the large QML dialogs into focused section components, and updates documentation and tests.</p>

@@ -414,19 +414,15 @@ void Downloader::fetchBinary(const QString& tag, const QString& expectedSha256, 
         return;
     }
 
-    QTemporaryFile probeTmp(binDir + QStringLiteral("/.yt-dlp-update-XXXXXX"));
-    probeTmp.setAutoRemove(false);
-    if (!probeTmp.open()) {
+    auto tempFile = std::make_unique<QTemporaryFile>(binDir + QStringLiteral("/.yt-dlp-update-XXXXXX"));
+    tempFile->setAutoRemove(false);
+    if (!tempFile->open()) {
         finishUpdate(false, trDl("Could not create temporary update file."));
         return;
     }
-    m_updateTempPath = probeTmp.fileName();
-    probeTmp.close();
-    m_updateTempFile = std::make_unique<QFile>(m_updateTempPath);
-    if (!m_updateTempFile->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        finishUpdate(false, trDl("Could not open temporary update file."));
-        return;
-    }
+    m_updateTempPath = tempFile->fileName();
+    // Keep the already open temporary handle to avoid a path-based reopen race.
+    m_updateTempFile = std::move(tempFile);
 
     const std::uint64_t gen = m_updateGeneration;
     auto writtenBytes = std::make_shared<qint64>(0);

@@ -35,6 +35,7 @@ Wichtige Punkte:
 - Jede Fehlerkorrektur erhält nach Möglichkeit einen Regressionstest.
 - Tests arbeiten ausschließlich mit temporären Datenbanken und Verzeichnissen – niemals mit der echten Bibliothek oder Nutzerdaten.
 - Neue sichtbare Texte auf Deutsch und Englisch ergänzen; Shortcuts in `README.md`, `README.en.md` und `ShortcutsDialog.qml` synchron halten.
+- Eigene bedienbare Controls brauchen Tastaturfokus (`Tab`, `Enter`/`Leertaste`), sichtbaren Fokusrahmen und passende `Accessible`-Metadaten.
 - Keine Netzwerkzugriffe außer explizit gestarteten Downloads und yt-dlp-Updates; keine Telemetrie.
 - Originale Videodateien werden weder verändert noch gelöscht.
 

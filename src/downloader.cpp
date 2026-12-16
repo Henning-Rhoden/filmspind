@@ -650,7 +650,7 @@ QVariantMap Downloader::enqueue(const QString& url, const QString& quality, cons
     item.id = m_nextId++;
     item.url = parsed->canonicalUrl;
     item.videoId = parsed->videoId;
-    item.title = QStringLiteral("YouTube-Video [") + parsed->videoId + ']';
+    item.title = trDl("YouTube video [%1]").arg(parsed->videoId);
     item.quality = normalizeQuality(quality.isEmpty() ? m_quality : quality);
     item.targetDir = QFileInfo(destDir).absoluteFilePath();
     item.playlistId = playlistId;

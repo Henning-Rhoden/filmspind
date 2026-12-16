@@ -380,6 +380,17 @@ void Library::reload() {
     }
 }
 
+void Library::refreshMatchedCount() {
+    const auto countRes = m_db.countVideos(m_filter);
+    if (!countRes) {
+        return;
+    }
+    if (m_matchedCount != *countRes) {
+        m_matchedCount = *countRes;
+        emit matchedCountChanged();
+    }
+}
+
 void Library::loadMore() {
     if (!m_hasMore || !m_db.isOpen()) {
         return;
@@ -826,11 +837,8 @@ bool Library::removeFromPlaylist(qint64 playlist, qint64 video) {
             rebuildRowIndex();
             endRemoveRows();
             emit visibleCountChanged();
-            if (m_matchedCount > 0) {
-                --m_matchedCount;
-                emit matchedCountChanged();
-            }
         }
+        refreshMatchedCount();
     }
     setStatus(trLib("Removed from playlist."));
     return true;
@@ -924,6 +932,8 @@ bool Library::deleteVideo(qint64 id) {
     if (!removedHash.isEmpty()) {
         m_thumbnails.remove(removedHash);
         ++m_hashThumbEpochs[removedHash];
+        ++m_thumbnailRevision;
+        emit thumbnailsChanged();
     }
     const int idx = indexOfVideo(id);
     if (idx >= 0) {
@@ -932,11 +942,8 @@ bool Library::deleteVideo(qint64 id) {
         rebuildRowIndex();
         endRemoveRows();
         emit visibleCountChanged();
-        if (m_matchedCount > 0) {
-            --m_matchedCount;
-            emit matchedCountChanged();
-        }
     }
+    refreshMatchedCount();
     reloadStats();
     reloadColors();
     reloadTags();

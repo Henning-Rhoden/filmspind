@@ -32,8 +32,20 @@ ColumnLayout {
         radius: 5
         color: selected ? Theme.accentSubtle
              : (segMouse.containsMouse ? Theme.bgSurfaceHover : "transparent")
-        border.width: selected ? 1 : 0
-        border.color: Theme.borderAccent
+        border.width: seg.activeFocus ? 2 : (selected ? 1 : 0)
+        border.color: seg.activeFocus ? Theme.accentText : Theme.borderAccent
+        activeFocusOnTab: true
+        Accessible.role: Accessible.RadioButton
+        Accessible.name: seg.label
+        Accessible.checkable: true
+        Accessible.checked: seg.selected
+        Accessible.onPressAction: seg.clicked()
+        Keys.onReturnPressed: event => { seg.clicked(); event.accepted = true }
+        Keys.onEnterPressed: event => { seg.clicked(); event.accepted = true }
+        Keys.onSpacePressed: event => {
+            if (!event.isAutoRepeat) seg.clicked()
+            event.accepted = true
+        }
 
         Row {
             anchors.centerIn: parent
@@ -59,7 +71,10 @@ ColumnLayout {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: seg.clicked()
+            onClicked: {
+                seg.forceActiveFocus()
+                seg.clicked()
+            }
         }
     }
 
@@ -222,6 +237,7 @@ ColumnLayout {
                                     }
                                     Switch {
                                         checked: root.sidebarCollapsed
+                                        Accessible.name: L10n.collapseSidebar
                                         onToggled: root.sidebarCollapsedSelected(checked)
                                     }
                                 }

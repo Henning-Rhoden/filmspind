@@ -3,6 +3,27 @@
 Alle nennenswerten Änderungen an **Filmspind** werden in dieser Datei dokumentiert.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) und folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.6.1] - 2026-12-16
+
+### Behoben
+- **QML-Platzhalter & Lokalisierung:** `.arg(...)` in `AppDialogs`, `SuggestionsDialog` und `VideoDetailDialog` durch sichere `.replace("%1", …)`-Aufrufe ersetzt; fehlende deutsche Texte (`Datei nicht lesbar: `, `YouTube-Video [%1]`) ergänzt, doppelten `Import cancelled`-Eintrag entfernt und „Standard-Karten“ über `L10n.normalCards` lokalisiert. Der Kartendichte-Tooltip und der temporäre Download-Titel folgen jetzt ebenfalls der UI-Sprache.
+- **Start & Qt-Übersetzungen:** Die gespeicherte UI-Sprache wird vor dem Laden der Qt-Übersetzungen gelesen; Qt-Kataloge passen nun zur tatsächlich gewählten Sprache statt immer Deutsch zu laden.
+- **Steuerzeichen & Hilfsfunktionen:** `stripAnsiAndControl()` entfernt auch sonstige C0/C1-Steuerzeichen; doppeltes `<cstdio>`-Include in `yt_dlp_util.cpp` entfernt.
+- **Sicherer Update-Download:** die temporäre `yt-dlp`-Update-Datei bleibt über denselben offenen Dateihandle geöffnet (keine Schließen/Reopen-Lücke).
+- **Bibliothek & Thumbnails:** `matchedCount` wird nach Playlist-Entfernung und Löschen per Datenbankzählung aktualisiert – auch wenn betroffene Zeilen noch nicht geladen waren. Das Löschen eines Videos aktualisiert die Thumbnail-Revision und sendet `thumbnailsChanged`.
+- **About-Dialog:** Der X-Button fokussiert beim Klick das Button-Element statt der inneren `MouseArea`.
+
+### Geändert / Verbessert
+- **Barrierefreie Tastaturbedienung:** Eigene Schaltflächen, Filter-Chips, Karten, Listen-Zeilen, Such-/Ansichts-Toggles, Download-Pill, Karten-Dichteschalter, Tag-Chips, Playlisten-Aktionen, Dialog-Steuerelemente und Toast-Schließen sind per `Tab` fokussierbar, mit `Enter`/`Leertaste` bedienbar und mit sichtbarem Fokusrahmen sowie `Accessible`-Rollen, -Namen und -Aktionen ausgestattet. Playlist-Aktionen werden auch bei Tastaturfokus sichtbar.
+- **Härtung:** Alle CMake-Targets nutzen `-Wall -Wextra -Wpedantic`; Release-Builds aktivieren zusätzlich `-fstack-protector-strong`, `-fstack-clash-protection`, `-ftrivial-auto-var-init=zero` und `_FORTIFY_SOURCE=3`.
+- **CI:** GitHub-Actions (`actions/checkout`, `jurplel/install-qt-action`) sind auf feste Commit-SHAs gepinnt.
+- **Dokumentation & Metadaten:** `README.md`, `README.en.md`, `Features.md`, `AboutDialog`, `ShortcutsDialog`, `CONTRIBUTING.md`, `AGENTS.md` und AppStream-Metadaten auf Version `0.6.1` aktualisiert; `Tab` in der Tastenkürzel-Übersicht ergänzt.
+
+### Tests
+- Neue Regressionstests in `tests/test_i18n.cpp` für die ergänzten Übersetzungen und die Steuerzeichenbereinigung.
+- Neuer Test in `tests/test_library.cpp` für `matchedCount`, Playlist-Entfernung, Löschen nicht geladener Videos, Pagination und Thumbnail-Revision.
+- Debug-Build, `filmspind_core_qmllint`, `ctest --no-tests=error` (6/6), Release-Build mit Hardening-Flags und `clang-format --dry-run --Werror` liefen erfolgreich.
+
 ## [0.6.0]
 
 ### Hinzugefügt / Verbessert

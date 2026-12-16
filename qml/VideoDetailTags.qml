@@ -88,9 +88,26 @@ ColumnLayout {
                                     height: 26
                                     width: Math.min(Math.max(48, detailTagFlow.width), tChipLbl.implicitWidth + 20)
                                     radius: Theme.radiusPill
-                                    color: Format.withAlpha(hex, tChipMouse.containsMouse ? 0.24 : 0.14)
-                                    border.width: 1
-                                    border.color: Format.withAlpha(hex, 0.45)
+                                    color: Format.withAlpha(hex, (tChipMouse.containsMouse || tChip.activeFocus) ? 0.24 : 0.14)
+                                    border.width: tChip.activeFocus ? 2 : 1
+                                    border.color: tChip.activeFocus ? Theme.accentText
+                                                : Format.withAlpha(hex, 0.45)
+                                    activeFocusOnTab: true
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: L10n.t("Tag-Aktionen: ", "Tag actions: ") + tChip.modelData
+                                    Accessible.onPressAction: root.tagActionsRequested(tChip.modelData)
+                                    Keys.onReturnPressed: event => {
+                                        root.tagActionsRequested(tChip.modelData)
+                                        event.accepted = true
+                                    }
+                                    Keys.onEnterPressed: event => {
+                                        root.tagActionsRequested(tChip.modelData)
+                                        event.accepted = true
+                                    }
+                                    Keys.onSpacePressed: event => {
+                                        if (!event.isAutoRepeat) root.tagActionsRequested(tChip.modelData)
+                                        event.accepted = true
+                                    }
 
                                     Label {
                                         id: tChipLbl
@@ -109,6 +126,7 @@ ColumnLayout {
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
+                                            tChip.forceActiveFocus()
                                             root.tagActionsRequested(tChip.modelData)
                                         }
                                     }
@@ -124,6 +142,7 @@ ColumnLayout {
                                 id: tagField
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 34
+                                Accessible.name: L10n.addTagPlaceholder
                                 font.pixelSize: 12
                                 color: Theme.textPrimary
                                 leftPadding: 10
@@ -181,9 +200,40 @@ ColumnLayout {
                                     height: 24
                                     width: Math.min(Math.max(48, detailSugFlow.width), sugLbl.implicitWidth + 16)
                                     radius: Theme.radiusPill
-                                    color: sugMouse.containsMouse ? Theme.bgSurfaceHover : Theme.bgSurface
-                                    border.width: 1
-                                    border.color: Theme.borderDefault
+                                    color: (sugMouse.containsMouse || sugChip.activeFocus)
+                                           ? Theme.bgSurfaceHover : Theme.bgSurface
+                                    border.width: sugChip.activeFocus ? 2 : 1
+                                    border.color: sugChip.activeFocus ? Theme.accentText : Theme.borderDefault
+                                    activeFocusOnTab: true
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: L10n.t("Tag hinzufügen: ", "Add tag: ") + sugChip.modelData
+                                    Accessible.onPressAction: {
+                                        if (root.lib.addTag(root.videoId, sugChip.modelData)) {
+                                            tagField.clear()
+                                            root.tagHint = ""
+                                        }
+                                    }
+                                    Keys.onReturnPressed: event => {
+                                        if (root.lib.addTag(root.videoId, sugChip.modelData)) {
+                                            tagField.clear()
+                                            root.tagHint = ""
+                                        }
+                                        event.accepted = true
+                                    }
+                                    Keys.onEnterPressed: event => {
+                                        if (root.lib.addTag(root.videoId, sugChip.modelData)) {
+                                            tagField.clear()
+                                            root.tagHint = ""
+                                        }
+                                        event.accepted = true
+                                    }
+                                    Keys.onSpacePressed: event => {
+                                        if (!event.isAutoRepeat && root.lib.addTag(root.videoId, sugChip.modelData)) {
+                                            tagField.clear()
+                                            root.tagHint = ""
+                                        }
+                                        event.accepted = true
+                                    }
                                     Label {
                                         id: sugLbl
                                         anchors.centerIn: parent
@@ -200,6 +250,7 @@ ColumnLayout {
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
+                                            sugChip.forceActiveFocus()
                                             if (root.lib.addTag(root.videoId, sugChip.modelData)) {
                                                 tagField.clear()
                                                 root.tagHint = ""

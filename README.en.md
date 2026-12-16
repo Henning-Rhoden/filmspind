@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <code>Version 0.6.0</code> · <code>GNU GPL-3.0-or-later</code> · <code>C++23</code> · <code>Qt 6.8+</code> · <code>SQLite FTS5</code> · <code>Linux</code>
+  <code>Version 0.6.1</code> · <code>GNU GPL-3.0-or-later</code> · <code>C++23</code> · <code>Qt 6.8+</code> · <code>SQLite FTS5</code> · <code>Linux</code>
 </p>
 
 <p align="center">
@@ -42,6 +42,7 @@ Filmspind indexes locally stored video files (for example downloaded with `yt-dl
 - **Hybrid `yt-dlp` updater** – Displays `yt-dlp` version, source, `ffmpeg`, and JS runtime status (`deno` / `node` / `quickjs`) in both *Downloads* and *Settings*. Clicking **Update** runs `yt-dlp --update` when the binary is writable; on read-only installs (such as Flatpak `/app/bin` or distro packages) it automatically downloads the latest official release with **SHA-256 verification** into `$XDG_DATA_HOME/Filmspind/bin/yt-dlp` (including a *Reset* option).
 - **Pre-download deduplication & reliable import** – Recursive folder import (symlink-loop safe) via dialog or drag & drop with batched commits, progress reporting, and cancellation. Metadata (including YouTube `video_id` and `source_url`) is loaded from `yt-dlp` `.info.json` sidecars and `ffprobe`. Already-archived videos are detected **before** downloading by video ID; identical local files are caught via SHA-256 (1 MiB streaming), and moved files have their paths updated automatically (with safeguards for unmounted removable drives).
 - **Quick actions & active filter flow** – One-click watched toggle directly on cards and list rows, clickable channel names and tag pills to filter immediately, **active filter chips** visible even when the filter bar is collapsed (clearing chips keeps the active section or playlist), subtle **toast notifications**, and **folder drag-and-drop import**.
+- **Accessible keyboard navigation** – All custom buttons, cards, list rows, chips, playlist actions, and dialog controls can be focused with `Tab`, activated with `Enter`/`Space`, and include a visible focus ring plus `Accessible` metadata for screen readers. Playlist actions are also revealed on keyboard focus.
 - **Real video thumbnails with XDG cache** – Picks up `yt-dlp` sidecar images (`.webp`, `.jpg`, `.jpeg`, `.png`) or optionally extracts a preview frame with `ffmpeg`, scales asynchronously to max 480×270 JPEG, and writes atomically to the cache. Inspect cache usage and clear it in one click from **Settings** (`Ctrl+,`).
 - **Fast search & filtering** – SQLite FTS5 full-text search (diacritic-insensitive, prefix matching, `#tag` syntax) with debounce and `Esc` reset, plus an animated collapsible filter panel with active-count badge (channel, tags with AND/OR, duration, resolution, watched status, rating including *Unrated*, and import date).
 - **Tags & playlists** – Unicode/NFC-normalized tags with a global tag manager (rename/merge, delete, custom color picker) plus 6 color presets and autocomplete in the detail dialog; post-import channel tag suggestions; local, reorderable playlists with live item counts.
@@ -82,6 +83,7 @@ Filmspind indexes locally stored video files (for example downloaded with `yt-dl
 | `F1` | Open Keyboard Shortcuts |
 | `Esc` | Clear search or close the filter bar |
 | `Arrow keys` | Navigate grid, list, or detail dialog (`←`/`→`) |
+| `Tab` | Move focus to the next control |
 | `Enter` / `Space` | Open the selected video's detail dialog |
 | `Ctrl+Q` | Quit the application |
 
@@ -146,6 +148,8 @@ cmake --build --preset ci
 cmake --build --preset ci --target filmspind_core_qmllint
 ctest --preset ci --output-on-failure --no-tests=error
 ```
+
+All targets build with `-Wall -Wextra -Wpedantic`. Release builds additionally enable compiler hardening (`-fstack-protector-strong`, `-fstack-clash-protection`, `-ftrivial-auto-var-init=zero`, `_FORTIFY_SOURCE=3`).
 
 ### Installing
 

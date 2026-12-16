@@ -65,12 +65,32 @@ Item {
 
                     // Zentraler Play-Button
                     Rectangle {
+                        id: bannerPlayBtn
                         anchors.centerIn: parent
                         width: 56
                         height: 56
                         radius: 28
-                        color: bannerPlayMouse.containsMouse ? Theme.accentHover : Theme.accent
+                        color: (bannerPlayMouse.containsMouse || bannerPlayBtn.activeFocus)
+                               ? Theme.accentHover : Theme.accent
                         scale: bannerPlayMouse.containsMouse ? 1.07 : 1.0
+                        border.width: bannerPlayBtn.activeFocus ? 2 : 0
+                        border.color: Theme.accentText
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.Button
+                        Accessible.name: L10n.play
+                        Accessible.onPressAction: root.library.play(root.videoPath)
+                        Keys.onReturnPressed: event => {
+                            root.library.play(root.videoPath)
+                            event.accepted = true
+                        }
+                        Keys.onEnterPressed: event => {
+                            root.library.play(root.videoPath)
+                            event.accepted = true
+                        }
+                        Keys.onSpacePressed: event => {
+                            if (!event.isAutoRepeat) root.library.play(root.videoPath)
+                            event.accepted = true
+                        }
                         Behavior on scale { NumberAnimation { duration: 100 } }
                         Icon {
                             anchors.centerIn: parent
@@ -84,7 +104,10 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.library.play(root.videoPath)
+                            onClicked: {
+                                bannerPlayBtn.forceActiveFocus()
+                                root.library.play(root.videoPath)
+                            }
                         }
                     }
 
@@ -107,14 +130,32 @@ Item {
                             spacing: 2
 
                             Rectangle {
+                                id: prevBtn
                                 width: 24; height: 24; radius: 12
                                 opacity: root.canPrev ? 1.0 : 0.35
-                                color: (root.canPrev && prevMouse.containsMouse) ? Theme.bgSurfaceElevated : "transparent"
+                                color: (root.canPrev && (prevMouse.containsMouse || prevBtn.activeFocus))
+                                       ? Theme.bgSurfaceElevated : "transparent"
+                                border.width: prevBtn.activeFocus ? 1 : 0
+                                border.color: Theme.accentText
+                                enabled: root.canPrev
+                                activeFocusOnTab: root.canPrev
+                                Accessible.role: Accessible.Button
+                                Accessible.name: L10n.prevVideo
+                                Accessible.onPressAction: root.stepRequested(-1)
+                                Keys.onReturnPressed: event => { root.stepRequested(-1); event.accepted = true }
+                                Keys.onEnterPressed: event => { root.stepRequested(-1); event.accepted = true }
+                                Keys.onSpacePressed: event => {
+                                    if (!event.isAutoRepeat) root.stepRequested(-1)
+                                    event.accepted = true
+                                }
                                 Icon { anchors.centerIn: parent; name: "chevronLeft"; size: 14; color: Theme.textPrimary }
                                 MouseArea {
                                     id: prevMouse; anchors.fill: parent; hoverEnabled: true; enabled: root.canPrev
                                     cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                    onClicked: root.stepRequested(-1)
+                                    onClicked: {
+                                        prevBtn.forceActiveFocus()
+                                        root.stepRequested(-1)
+                                    }
                                 }
                                 ToolTip.visible: prevMouse.containsMouse && root.canPrev
                                 ToolTip.delay: 250
@@ -129,14 +170,32 @@ Item {
                                 color: Theme.textSecondary
                             }
                             Rectangle {
+                                id: nextBtn
                                 width: 24; height: 24; radius: 12
                                 opacity: root.canNext ? 1.0 : 0.35
-                                color: (root.canNext && nextMouse.containsMouse) ? Theme.bgSurfaceElevated : "transparent"
+                                color: (root.canNext && (nextMouse.containsMouse || nextBtn.activeFocus))
+                                       ? Theme.bgSurfaceElevated : "transparent"
+                                border.width: nextBtn.activeFocus ? 1 : 0
+                                border.color: Theme.accentText
+                                enabled: root.canNext
+                                activeFocusOnTab: root.canNext
+                                Accessible.role: Accessible.Button
+                                Accessible.name: L10n.nextVideo
+                                Accessible.onPressAction: root.stepRequested(1)
+                                Keys.onReturnPressed: event => { root.stepRequested(1); event.accepted = true }
+                                Keys.onEnterPressed: event => { root.stepRequested(1); event.accepted = true }
+                                Keys.onSpacePressed: event => {
+                                    if (!event.isAutoRepeat) root.stepRequested(1)
+                                    event.accepted = true
+                                }
                                 Icon { anchors.centerIn: parent; name: "chevronRight"; size: 14; color: Theme.textPrimary }
                                 MouseArea {
                                     id: nextMouse; anchors.fill: parent; hoverEnabled: true; enabled: root.canNext
                                     cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                    onClicked: root.stepRequested(1)
+                                    onClicked: {
+                                        nextBtn.forceActiveFocus()
+                                        root.stepRequested(1)
+                                    }
                                 }
                                 ToolTip.visible: nextMouse.containsMouse && root.canNext
                                 ToolTip.delay: 250

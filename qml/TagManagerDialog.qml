@@ -106,6 +106,7 @@ Dialog {
                 id: filterField
                 Layout.fillWidth: true
                 Layout.preferredHeight: 36
+                Accessible.name: L10n.t("Tags filtern …", "Filter tags …")
                 font.pixelSize: 13
                 color: Theme.textPrimary
                 leftPadding: 12
@@ -163,18 +164,48 @@ Dialog {
                             spacing: 10
 
                             Rectangle {
+                                id: dotBtn
                                 Layout.preferredWidth: 16
                                 Layout.preferredHeight: 16
                                 radius: 8
                                 color: tagRow.tagColor
-                                border.width: 1
-                                border.color: "#33ffffff"
+                                border.width: dotBtn.activeFocus ? 2 : 1
+                                border.color: dotBtn.activeFocus ? Theme.accentText : "#33ffffff"
+                                activeFocusOnTab: true
+                                Accessible.role: Accessible.Button
+                                Accessible.name: L10n.t("Farbe ändern", "Change color") + ": " + tagRow.tagName
+                                Accessible.onPressAction: {
+                                    colorDlg.targetTag = tagRow.tagName
+                                    colorDlg.selectedColor = tagRow.tagColor
+                                    colorDlg.open()
+                                }
+                                Keys.onReturnPressed: event => {
+                                    colorDlg.targetTag = tagRow.tagName
+                                    colorDlg.selectedColor = tagRow.tagColor
+                                    colorDlg.open()
+                                    event.accepted = true
+                                }
+                                Keys.onEnterPressed: event => {
+                                    colorDlg.targetTag = tagRow.tagName
+                                    colorDlg.selectedColor = tagRow.tagColor
+                                    colorDlg.open()
+                                    event.accepted = true
+                                }
+                                Keys.onSpacePressed: event => {
+                                    if (!event.isAutoRepeat) {
+                                        colorDlg.targetTag = tagRow.tagName
+                                        colorDlg.selectedColor = tagRow.tagColor
+                                        colorDlg.open()
+                                    }
+                                    event.accepted = true
+                                }
                                 MouseArea {
                                     id: dotMouse
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
+                                        dotBtn.forceActiveFocus()
                                         colorDlg.targetTag = tagRow.tagName
                                         colorDlg.selectedColor = tagRow.tagColor
                                         colorDlg.open()

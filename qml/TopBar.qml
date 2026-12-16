@@ -169,6 +169,8 @@ Rectangle {
                     TextInput {
                         id: queryInput
                         anchors.fill: parent
+                        Accessible.name: L10n.searchPlaceholder
+                        Accessible.description: "Ctrl+F"
                         verticalAlignment: TextInput.AlignVCenter
                         color: Theme.textPrimary
                         selectionColor: Theme.accentSubtle
@@ -211,11 +213,25 @@ Rectangle {
                 }
 
                 Rectangle {
+                    id: clearSearchBtn
                     visible: queryInput.text.length > 0
                     Layout.preferredWidth: 22
                     Layout.preferredHeight: 22
                     radius: Theme.radiusPill
-                    color: clearMouse.containsMouse ? Theme.bgSurfaceElevated : "transparent"
+                    color: (clearMouse.containsMouse || clearSearchBtn.activeFocus)
+                           ? Theme.bgSurfaceElevated : "transparent"
+                    border.width: clearSearchBtn.activeFocus ? 1 : 0
+                    border.color: Theme.accentText
+                    activeFocusOnTab: visible
+                    Accessible.role: Accessible.Button
+                    Accessible.name: L10n.t("Suche löschen", "Clear search")
+                    Accessible.onPressAction: topBar.clearSearch()
+                    Keys.onReturnPressed: event => { topBar.clearSearch(); event.accepted = true }
+                    Keys.onEnterPressed: event => { topBar.clearSearch(); event.accepted = true }
+                    Keys.onSpacePressed: event => {
+                        if (!event.isAutoRepeat) topBar.clearSearch()
+                        event.accepted = true
+                    }
 
                     Icon {
                         anchors.centerIn: parent
@@ -228,7 +244,10 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: topBar.clearSearch()
+                        onClicked: {
+                            clearSearchBtn.forceActiveFocus()
+                            topBar.clearSearch()
+                        }
                     }
                 }
             }
@@ -247,9 +266,21 @@ Rectangle {
             radius: Theme.radiusSm
             color: highlighted ? Theme.accentSubtle
                  : (filterMouse.containsMouse ? Theme.bgSurfaceHover : Theme.bgSurface)
-            border.width: 1
-            border.color: highlighted ? Theme.borderAccent
-                        : (filterMouse.containsMouse ? Theme.borderStrong : Theme.borderDefault)
+            border.width: filterBtn.activeFocus ? 2 : 1
+            border.color: filterBtn.activeFocus ? Theme.accentText
+                        : (highlighted ? Theme.borderAccent
+                           : (filterMouse.containsMouse ? Theme.borderStrong : Theme.borderDefault))
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button
+            Accessible.name: L10n.filter
+            Accessible.description: topBar.filterOpen ? L10n.filterHide : L10n.filterShow
+            Accessible.onPressAction: topBar.toggleFilter()
+            Keys.onReturnPressed: event => { topBar.toggleFilter(); event.accepted = true }
+            Keys.onEnterPressed: event => { topBar.toggleFilter(); event.accepted = true }
+            Keys.onSpacePressed: event => {
+                if (!event.isAutoRepeat) topBar.toggleFilter()
+                event.accepted = true
+            }
             Behavior on color { ColorAnimation { duration: 110 } }
 
             RowLayout {
@@ -290,7 +321,10 @@ Rectangle {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: topBar.toggleFilter()
+                onClicked: {
+                    filterBtn.forceActiveFocus()
+                    topBar.toggleFilter()
+                }
             }
             ToolTip.visible: !filterBtn.showLabel && filterMouse.containsMouse
             ToolTip.delay: 250
@@ -341,11 +375,26 @@ Rectangle {
                 spacing: 2
 
                 Rectangle {
+                    id: gridBtn
                     width: 30
                     height: 28
                     radius: 4
                     color: topBar.viewMode === "grid" ? Theme.bgSurfaceElevated
                          : (gridBtnMouse.containsMouse ? Theme.bgSurface : "transparent")
+                    border.width: gridBtn.activeFocus ? 1 : 0
+                    border.color: Theme.accentText
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.name: L10n.gridViewTip
+                    Accessible.checkable: true
+                    Accessible.checked: topBar.viewMode === "grid"
+                    Accessible.onPressAction: topBar.viewModeSelected("grid")
+                    Keys.onReturnPressed: event => { topBar.viewModeSelected("grid"); event.accepted = true }
+                    Keys.onEnterPressed: event => { topBar.viewModeSelected("grid"); event.accepted = true }
+                    Keys.onSpacePressed: event => {
+                        if (!event.isAutoRepeat) topBar.viewModeSelected("grid")
+                        event.accepted = true
+                    }
                     Icon {
                         anchors.centerIn: parent
                         name: "grid"
@@ -357,7 +406,10 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: topBar.viewModeSelected("grid")
+                        onClicked: {
+                            gridBtn.forceActiveFocus()
+                            topBar.viewModeSelected("grid")
+                        }
                     }
                     ToolTip.visible: gridBtnMouse.containsMouse
                     ToolTip.delay: 300
@@ -365,11 +417,26 @@ Rectangle {
                 }
 
                 Rectangle {
+                    id: listBtn
                     width: 30
                     height: 28
                     radius: 4
                     color: topBar.viewMode === "list" ? Theme.bgSurfaceElevated
                          : (listBtnMouse.containsMouse ? Theme.bgSurface : "transparent")
+                    border.width: listBtn.activeFocus ? 1 : 0
+                    border.color: Theme.accentText
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.name: L10n.listViewTip
+                    Accessible.checkable: true
+                    Accessible.checked: topBar.viewMode === "list"
+                    Accessible.onPressAction: topBar.viewModeSelected("list")
+                    Keys.onReturnPressed: event => { topBar.viewModeSelected("list"); event.accepted = true }
+                    Keys.onEnterPressed: event => { topBar.viewModeSelected("list"); event.accepted = true }
+                    Keys.onSpacePressed: event => {
+                        if (!event.isAutoRepeat) topBar.viewModeSelected("list")
+                        event.accepted = true
+                    }
                     Icon {
                         anchors.centerIn: parent
                         name: "list"
@@ -381,7 +448,10 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: topBar.viewModeSelected("list")
+                        onClicked: {
+                            listBtn.forceActiveFocus()
+                            topBar.viewModeSelected("list")
+                        }
                     }
                     ToolTip.visible: listBtnMouse.containsMouse
                     ToolTip.delay: 300

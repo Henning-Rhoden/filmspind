@@ -165,14 +165,40 @@ Dialog {
                             color: Theme.textPrimary
                         }
                         Label {
+                            id: chLink
                             Layout.fillWidth: false
                             Layout.maximumWidth: Math.max(80, detailCol.width - 40)
                             text: dlg.video.channel ? String(dlg.video.channel) : L10n.unknownChannel
                             textFormat: Text.PlainText
                             elide: Text.ElideRight
                             font.pixelSize: 13
-                            font.underline: Boolean(dlg.video.channel) && chLinkMouse.containsMouse
+                            font.underline: Boolean(dlg.video.channel) && (chLinkMouse.containsMouse || chLink.activeFocus)
                             color: dlg.video.channel ? Theme.accentText : Theme.textMuted
+                            activeFocusOnTab: Boolean(dlg.video.channel)
+                            Accessible.role: Accessible.Link
+                            Accessible.name: L10n.filterByChannel
+                            Accessible.description: String(dlg.video.channel || "")
+                            Accessible.onPressAction: {
+                                dlg.channelClicked(String(dlg.video.channel))
+                                dlg.close()
+                            }
+                            Keys.onReturnPressed: event => {
+                                dlg.channelClicked(String(dlg.video.channel))
+                                dlg.close()
+                                event.accepted = true
+                            }
+                            Keys.onEnterPressed: event => {
+                                dlg.channelClicked(String(dlg.video.channel))
+                                dlg.close()
+                                event.accepted = true
+                            }
+                            Keys.onSpacePressed: event => {
+                                if (!event.isAutoRepeat) {
+                                    dlg.channelClicked(String(dlg.video.channel))
+                                    dlg.close()
+                                }
+                                event.accepted = true
+                            }
 
                             MouseArea {
                                 id: chLinkMouse
@@ -181,6 +207,7 @@ Dialog {
                                 enabled: Boolean(dlg.video.channel)
                                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                                 onClicked: {
+                                    chLink.forceActiveFocus()
                                     dlg.channelClicked(String(dlg.video.channel))
                                     dlg.close()
                                 }
@@ -216,17 +243,50 @@ Dialog {
                                         readonly property int starValue: index + 1
                                         width: 26
                                         height: 26
+                                        activeFocusOnTab: true
+                                        Accessible.role: Accessible.Button
+                                        Accessible.name: L10n.t("Bewertung %1 von 5", "Rating %1 of 5")
+                                            .replace("%1", String(starItem.starValue))
+                                        Accessible.onPressAction: {
+                                            const next = (starItem.starValue === dlg.currentRating) ? 0 : starItem.starValue
+                                            dlg.lib.rate(dlg.videoId, next)
+                                        }
+                                        Keys.onReturnPressed: event => {
+                                            const next = (starItem.starValue === dlg.currentRating) ? 0 : starItem.starValue
+                                            dlg.lib.rate(dlg.videoId, next)
+                                            event.accepted = true
+                                        }
+                                        Keys.onEnterPressed: event => {
+                                            const next = (starItem.starValue === dlg.currentRating) ? 0 : starItem.starValue
+                                            dlg.lib.rate(dlg.videoId, next)
+                                            event.accepted = true
+                                        }
+                                        Keys.onSpacePressed: event => {
+                                            if (!event.isAutoRepeat) {
+                                                const next = (starItem.starValue === dlg.currentRating) ? 0 : starItem.starValue
+                                                dlg.lib.rate(dlg.videoId, next)
+                                            }
+                                            event.accepted = true
+                                        }
                                         Label {
                                             anchors.centerIn: parent
                                             text: starItem.starValue <= dlg.currentRating ? "★" : "☆"
                                             font.pixelSize: 18
                                             color: starItem.starValue <= dlg.currentRating ? Theme.warning : Theme.textMuted
                                         }
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            radius: 4
+                                            color: "transparent"
+                                            border.width: starItem.activeFocus ? 2 : 0
+                                            border.color: Theme.accentText
+                                        }
                                         MouseArea {
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
+                                                starItem.forceActiveFocus()
                                                 const next = (starItem.starValue === dlg.currentRating) ? 0 : starItem.starValue
                                                 dlg.lib.rate(dlg.videoId, next)
                                             }
@@ -237,12 +297,33 @@ Dialog {
                         }
 
                         Rectangle {
+                            id: watchBtn
                             Layout.preferredHeight: 36
                             Layout.preferredWidth: watchRow.implicitWidth + 22
                             radius: Theme.radiusSm
                             color: dlg.isWatched ? Theme.successSubtle : Theme.bgSurface
-                            border.width: 1
-                            border.color: dlg.isWatched ? Theme.success : Theme.borderSubtle
+                            border.width: watchBtn.activeFocus ? 2 : 1
+                            border.color: watchBtn.activeFocus ? Theme.accentText
+                                        : (dlg.isWatched ? Theme.success : Theme.borderSubtle)
+                            activeFocusOnTab: true
+                            Accessible.role: Accessible.Button
+                            Accessible.name: L10n.t("Gesehen-Status umschalten", "Toggle watched status")
+                            Accessible.checkable: true
+                            Accessible.checked: dlg.isWatched
+                            Accessible.onPressAction: dlg.lib.setWatched(dlg.videoId, !dlg.isWatched)
+                            Keys.onReturnPressed: event => {
+                                dlg.lib.setWatched(dlg.videoId, !dlg.isWatched)
+                                event.accepted = true
+                            }
+                            Keys.onEnterPressed: event => {
+                                dlg.lib.setWatched(dlg.videoId, !dlg.isWatched)
+                                event.accepted = true
+                            }
+                            Keys.onSpacePressed: event => {
+                                if (!event.isAutoRepeat)
+                                    dlg.lib.setWatched(dlg.videoId, !dlg.isWatched)
+                                event.accepted = true
+                            }
 
                             Row {
                                 id: watchRow
@@ -266,7 +347,10 @@ Dialog {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: dlg.lib.setWatched(dlg.videoId, !dlg.isWatched)
+                                onClicked: {
+                                    watchBtn.forceActiveFocus()
+                                    dlg.lib.setWatched(dlg.videoId, !dlg.isWatched)
+                                }
                             }
                         }
 
@@ -513,9 +597,9 @@ Dialog {
                 onTriggered: {
                     const res = dlg.lib.addToPlaylist(pmItem.pid, dlg.videoId)
                     if (res === Library.PlaylistAdded) {
-                        dlg.feedback(L10n.addedToPlaylist.arg(pmItem.pname), "success")
+                        dlg.feedback(L10n.addedToPlaylist.replace("%1", () => pmItem.pname), "success")
                     } else if (res === Library.PlaylistAlreadyExists) {
-                        dlg.feedback(L10n.alreadyInPlaylist.arg(pmItem.pname), "info")
+                        dlg.feedback(L10n.alreadyInPlaylist.replace("%1", () => pmItem.pname), "info")
                     }
                 }
             }

@@ -16,10 +16,6 @@
 #include <cmath>
 #include <cstdio>
 
-#ifdef Q_OS_UNIX
-#include <cstdio>
-#endif
-
 namespace {
 
 constexpr qsizetype kMaxUrlLength = 2048;
@@ -154,7 +150,10 @@ QString labelForStatus(int status) {
 
 QString stripAnsiAndControl(QString text) {
     static const QRegularExpression ansiRe(QStringLiteral(R"(\x1B\[[0-9;?]*[ -/]*[@-~])"));
+    static const QRegularExpression controlRe(
+        QStringLiteral(R"([\x00-\x08\x0B\x0C\x0E-\x1F\x7F\x{0080}-\x{009F}])"));
     text.remove(ansiRe);
+    text.remove(controlRe);
     return text.simplified();
 }
 

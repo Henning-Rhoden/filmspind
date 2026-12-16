@@ -28,6 +28,7 @@ Dialog {
         { keys: ["Ctrl", "2"], desc: L10n.t("Ungesehene Videos", "Unwatched videos") },
         { keys: ["Ctrl", "3"], desc: L10n.t("Top bewertete Videos", "Top rated videos") },
         { keys: ["↑", "↓", "←", "→"], desc: L10n.t("In Raster / Liste navigieren", "Navigate grid / list") },
+        { keys: ["Tab"], desc: L10n.t("Fokus zum nächsten Bedienelement bewegen", "Move focus to the next control") },
         { keys: ["Enter", "Space"], desc: L10n.t("Video-Details öffnen", "Open video details") },
         { keys: ["←", "→"], desc: L10n.t("Im Detaildialog blättern", "Browse in detail dialog") },
         { keys: ["Esc"], desc: L10n.t("Suche leeren / Filter schließen", "Clear search / close filters") }

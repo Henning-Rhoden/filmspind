@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(Filmspind VERSION 0.6.0 LANGUAGES CXX)
+project(Filmspind VERSION 0.6.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -9,6 +9,20 @@ option(FILMSPIND_REQUIRE_TESTS "Konfiguration abbrechen, wenn Catch2 v3, Qt6::Te
 
 include(GNUInstallDirs)
 include(CTest)
+
+function(filmspind_configure_target target)
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${target} PRIVATE
+            $<$<CONFIG:Release>:-fstack-protector-strong>
+            $<$<CONFIG:Release>:-fstack-clash-protection>
+            $<$<CONFIG:Release>:-ftrivial-auto-var-init=zero>
+        )
+        target_compile_definitions(${target} PRIVATE
+            $<$<CONFIG:Release>:_FORTIFY_SOURCE=3>
+        )
+    endif()
+endfunction()
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS
     Core
@@ -63,7 +77,7 @@ target_link_libraries(filmspind_core PUBLIC
     Qt6::Qml
     Qt6::Sql
 )
-target_compile_options(filmspind_core PRIVATE -Wall -Wextra)
+filmspind_configure_target(filmspind_core)
 
 qt_add_qml_module(filmspind_core
     URI Filmspind
@@ -129,7 +143,7 @@ target_link_libraries(filmspind PRIVATE
     Qt6::QuickDialogs2
     Qt6::Sql
 )
-target_compile_options(filmspind PRIVATE -Wall -Wextra)
+filmspind_configure_target(filmspind)
 
 set_source_files_properties(packaging/io.github.filmspind.Filmspind.png PROPERTIES
     QT_RESOURCE_ALIAS icon.png
@@ -229,7 +243,7 @@ if(BUILD_TESTING)
             Qt6::QuickControls2
             Qt6::QuickDialogs2
         )
-        target_compile_options(tst_qml PRIVATE -Wall -Wextra)
+        filmspind_configure_target(tst_qml)
         set(QML_TEST_DIR "${CMAKE_BINARY_DIR}/qml-test")
         add_test(NAME qml_clean COMMAND ${CMAKE_COMMAND} -E rm -rf "${QML_TEST_DIR}")
         set_tests_properties(qml_clean PROPERTIES FIXTURES_SETUP qml_env)
@@ -263,7 +277,7 @@ if(BUILD_TESTING)
             Qt6::Test
             Catch2::Catch2
         )
-        target_compile_options(filmspind_tests PRIVATE -Wall -Wextra)
+        filmspind_configure_target(filmspind_tests)
         set(UNIT_DIR "${CMAKE_BINARY_DIR}/unit-env")
         add_test(NAME unit_clean COMMAND ${CMAKE_COMMAND} -E rm -rf "${UNIT_DIR}")
         set_tests_properties(unit_clean PROPERTIES FIXTURES_SETUP unit_env)
