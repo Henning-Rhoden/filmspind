@@ -1,0 +1,69 @@
+app-id: io.github.filmspind.Filmspind
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+command: filmspind
+# Hinweis: org.kde.Platform 6.11 bringt Python 3 (>= 3.11), /usr/bin/ffprobe und ffmpeg bereits mit.
+# --share=network wird ausschließlich für explizit vom Nutzer gestartete yt-dlp-Downloads
+# sowie optionale SHA-256-geprüfte yt-dlp-Updates (nach ~/.var/app/.../data/Filmspind/bin/yt-dlp)
+# genutzt. Es gibt weder Telemetrie noch automatische Hintergrund-Anfragen beim Start.
+# --filesystem=home erlaubt das Indexieren, Speichern und Öffnen lokaler Videos im Home-Verzeichnis;
+# für externe Laufwerke kann z. B. --filesystem=/run/media ergänzt werden.
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --filesystem=home
+modules:
+  # Offizielles yt-dlp-Zipimport-Binary (enthält yt-dlp-ejs; nutzt /usr/bin/python3 der Runtime)
+  - name: yt-dlp
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 yt-dlp /app/bin/yt-dlp
+    sources:
+      - type: file
+        url: https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp
+        sha256: 64dc23fcd1838b1c085d20b4e60c63add7d8847f93348f58f28dc91ddf9a07cf
+
+  # JavaScript-Runtime für vollständige YouTube-Formatunterstützung in yt-dlp (Standard-Runtime)
+  - name: deno
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 deno /app/bin/deno
+    sources:
+      - type: archive
+        strip-components: 0
+        only-arches:
+          - x86_64
+        url: https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-unknown-linux-gnu.zip
+        sha256: 96d071a7efe3104f3aab665ea4cfd7be8268a9b0e1ecdb4648b0108da91dd909
+      - type: archive
+        strip-components: 0
+        only-arches:
+          - aarch64
+        url: https://github.com/denoland/deno/releases/download/v2.9.9/deno-aarch64-unknown-linux-gnu.zip
+        sha256: 038787cef2029b4c8260abfea17bbfd7b7af2d62e023d4d629d0006848c36df1
+
+  - name: filmspind
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_TESTING=OFF
+    sources:
+      - type: dir
+        path: ..
+        skip:
+          - .git
+          - .cache
+          - .vscode
+          - .idea
+          - '*.user'
+          - compile_commands.json
+          - 'build*'
+          - .flatpak-builder
+          - AppDir
+          - repo
+          - '*.AppImage'
+          - '*.zip'

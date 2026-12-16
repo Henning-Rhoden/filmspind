@@ -1,0 +1,387 @@
+#include "database.hpp"
+#include "library.hpp"
+
+#include <QDir>
+#include <QFile>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QUrl>
+#include <catch2/catch_test_macros.hpp>
+#include <limits>
+
+namespace {
+
+struct ScopedPath {
+    bool hadOldPath;
+    QByteArray oldPath;
+    explicit ScopedPath(const QString& prepend)
+        : hadOldPath(qEnvironmentVariableIsSet("PATH")), oldPath(qgetenv("PATH")) {
+        const QByteArray dirBytes = prepend.toLocal8Bit();
+        qputenv("PATH", oldPath.isEmpty() ? dirBytes : (dirBytes + ':' + oldPath));
+    }
+    ~ScopedPath() {
+        if (hadOldPath) {
+            qputenv("PATH", oldPath);
+        } else {
+            qunsetenv("PATH");
+        }
+    }
+};
+
+QString writeFile(const QString& path, const QByteArray& data, bool executable = false) {
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QFile f(path);
+    REQUIRE(f.open(QIODevice::WriteOnly));
+    REQUIRE(f.write(data) == data.size());
+    f.close();
+    if (executable) {
+        REQUIRE(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+    }
+    return path;
+}
+
+} // namespace
+
+TEST_CASE("Library Model-Signale, Clamping, Farben, Export und Löschung") {
+    QTemporaryDir dir;
+    REQUIRE(dir.isValid());
+    const QString binDir = dir.filePath("bin");
+    writeFile(binDir + "/ffprobe", R"SH(#!/bin/sh
+echo '{"format":{"duration":"60","tags":{"title":"Test","artist":"MeinKanal"}},"streams":[{"codec_type":"video","width":1280,"height":720,"avg_frame_rate":"30/1"}]}'
+)SH",
+              true);
+    ScopedPath pathGuard(binDir);
+
+    const QString mediaDir = dir.filePath("videos");
+    writeFile(mediaDir + "/clip.MP4", "content-one");
+
+    Library lib;
+    REQUIRE(lib.open(dir.filePath("lib.db"), dir.filePath("thumbs")).has_value());
+    REQUIRE(lib.totalCount() == 0);
+    REQUIRE(lib.stats().startsWith("0 Videos"));
+
+    QSignalSpy busySpy(&lib, &Library::busyChanged);
+    QSignalSpy suggestSpy(&lib, &Library::suggest);
+    QSignalSpy errSpy(&lib, &Library::error);
+    lib.importFolder(QUrl::fromLocalFile(mediaDir));
+    REQUIRE(lib.busy());
+    REQUIRE(busySpy.wait(5000));
+    REQUIRE_FALSE(lib.busy());
+    INFO("status=" << lib.status().toStdString());
+    if (!errSpy.isEmpty()) {
+        INFO("error=" << errSpy.at(0).at(0).toString().toStdString());
+    }
+    REQUIRE(lib.totalCount() == 1);
+    REQUIRE(lib.visibleCount() == 1);
+    REQUIRE(lib.stats().startsWith("1 Video ·"));
+    REQUIRE(suggestSpy.count() == 1);
+
+    const qint64 id = lib.get(0).value("id").toLongLong();
+
+    // rate() & setWatched() nutzen dataChanged statt modelReset
+    QSignalSpy resetSpy(&lib, &Library::modelReset);
+    QSignalSpy dataSpy(&lib, &Library::dataChanged);
+    REQUIRE(lib.rate(id, 42));
+    REQUIRE(lib.get(0).value("rating").toInt() == 5);
+    REQUIRE(lib.rate(id, -3));
+    REQUIRE(lib.get(0).value("rating").toInt() == 0);
+    REQUIRE(lib.setWatched(id, true));
+    REQUIRE(lib.get(0).value("watched").toInt() == 1);
+    REQUIRE(resetSpy.count() == 0);
+    REQUIRE(dataSpy.count() == 3);
+
+    // Umlaut-Farbe ohne modelReset
+    REQUIRE(lib.addTag(id, "Über"));
+    const int revBefore = lib.colorRevision();
+    REQUIRE(lib.setColor("über", "#3fb950"));
+    REQUIRE(lib.colorRevision() > revBefore);
+    REQUIRE(lib.color("ÜBER") == "#3fb950");
+    REQUIRE(resetSpy.count() == 0);
+
+    // Export mit Punkt im Ordnernamen
+    const QString dottedDir = dir.filePath("my.backup");
+    QDir().mkpath(dottedDir);
+    REQUIRE(lib.exportTo(QUrl::fromLocalFile(dottedDir + "/out.json")));
+    REQUIRE(QFile::exists(dottedDir + "/out.json"));
+    REQUIRE_FALSE(lib.exportTo(QUrl::fromLocalFile(dottedDir + "/ohne_endung")));
+
+    // setFilter mit identischen Werten löst keinen Reset aus
+    const QVariantMap emptyFilter{{"channel", ""}, {"tags", ""},   {"any", false}, {"minDur", 0},
+                                  {"maxDur", 0},   {"height", 0},  {"watched", 0}, {"rating", 0},
+                                  {"days", 0},     {"playlist", 0}};
+    lib.setFilter(emptyFilter);
+    REQUIRE(resetSpy.count() == 0);
+
+    // tagChannel mit Kommas abgelehnt; tagChannels gibt nur erfolgreiche Kanäle zurück
+    REQUIRE_FALSE(lib.tagChannel(", "));
+    const QStringList adopted = lib.tagChannels({",,,", "MeinKanal"});
+    REQUIRE(adopted == QStringList{"MeinKanal"});
+
+    // PlaylistAddResult unterscheidet Hinzugefügt, Duplikat und Fehler
+    REQUIRE(lib.createPlaylist("Favoriten"));
+    const qint64 plId = lib.playlists().at(0).toMap().value("id").toLongLong();
+    REQUIRE(lib.addToPlaylist(plId, id) == Library::PlaylistAdded);
+    REQUIRE(lib.addToPlaylist(plId, id) == Library::PlaylistAlreadyExists);
+    REQUIRE(lib.addToPlaylist(999999, id) == Library::PlaylistAddError);
+
+    // playlistFiltered reagiert auf Suche und aktive Filter
+    QVariantMap plFilter = emptyFilter;
+    plFilter["playlist"] = plId;
+    lib.setFilter(plFilter);
+    REQUIRE_FALSE(lib.playlistFiltered());
+    lib.search("Test", 0);
+    REQUIRE(lib.playlistFiltered());
+    lib.search("", 0);
+    REQUIRE_FALSE(lib.playlistFiltered());
+    lib.setFilter(emptyFilter);
+
+    // firstDirectoryUrl liefert QUrl inkl. Sonderzeichen (#, %) ohne Doppelkodierung
+    const QString specialDir = dir.filePath("clips #1 100%");
+    QDir().mkpath(specialDir);
+    const QUrl foundDir =
+        lib.firstDirectoryUrl({QUrl::fromLocalFile(mediaDir + "/clip.MP4"), QUrl::fromLocalFile(specialDir)});
+    REQUIRE(foundDir.isValid());
+    REQUIRE(foundDir.toLocalFile() == specialDir);
+
+    // ":memory:" darf im Dateimanager nicht geöffnet werden
+    lib.revealInFileManager(":memory:");
+
+    // deleteVideo nutzt rowsRemoved
+    QSignalSpy removeSpy(&lib, &Library::rowsRemoved);
+    QSignalSpy videoRemSpy(&lib, &Library::videoRemoved);
+    REQUIRE(lib.deleteVideo(id));
+    REQUIRE(removeSpy.count() == 1);
+    REQUIRE(videoRemSpy.count() == 1);
+    REQUIRE(lib.totalCount() == 0);
+    REQUIRE(lib.visibleCount() == 0);
+}
+
+TEST_CASE("Library Import kann sauber abgebrochen werden ohne Fehler zu zählen") {
+    QTemporaryDir dir;
+    REQUIRE(dir.isValid());
+    const QString binDir = dir.filePath("bin");
+    writeFile(binDir + "/ffprobe", R"SH(#!/bin/sh
+sleep 3
+echo '{"format":{"duration":"10"},"streams":[]}'
+)SH",
+              true);
+    ScopedPath pathGuard(binDir);
+
+    const QString mediaDir = dir.filePath("videos");
+    writeFile(mediaDir + "/a.mp4", "aaa");
+    writeFile(mediaDir + "/b.mp4", "bbb");
+
+    Library lib;
+    REQUIRE(lib.open(dir.filePath("lib.db"), dir.filePath("thumbs")).has_value());
+
+    QSignalSpy busySpy(&lib, &Library::busyChanged);
+    QSignalSpy errSpy(&lib, &Library::error);
+    lib.importFolder(QUrl::fromLocalFile(mediaDir));
+    REQUIRE(lib.busy());
+    lib.cancelImport();
+    REQUIRE(lib.cancelling());
+    while (lib.busy()) {
+        REQUIRE(busySpy.wait(3000));
+    }
+    REQUIRE(errSpy.count() == 0);
+    REQUIRE(lib.status().startsWith("Import abgebrochen"));
+    REQUIRE(lib.statusKind() == "warning");
+}
+
+TEST_CASE("Library: importFolder vor open, failed reopen, move-Overflow und thumbnailUrl-Versionierung") {
+    QTemporaryDir dir;
+    REQUIRE(dir.isValid());
+    const QString mediaDir = dir.filePath("videos");
+    REQUIRE(QDir().mkpath(mediaDir));
+
+    // importFolder vor open() meldet Fehler und bleibt inaktiv
+    {
+        Library unopened;
+        QSignalSpy errSpy(&unopened, &Library::error);
+        unopened.importFolder(QUrl::fromLocalFile(mediaDir));
+        REQUIRE_FALSE(unopened.busy());
+        REQUIRE(errSpy.count() == 1);
+    }
+
+    const QString binDir = dir.filePath("bin");
+    writeFile(binDir + "/ffprobe", R"SH(#!/bin/sh
+echo '{"format":{"duration":"10","tags":{"title":"Clip","artist":"Chan"}},"streams":[{"codec_type":"video","width":640,"height":360,"avg_frame_rate":"30/1"}]}'
+)SH",
+              true);
+    ScopedPath pathGuard(binDir);
+    writeFile(mediaDir + "/a.mp4", "content-aaa");
+
+    const QString thumbDir = dir.filePath("thumbs #1 50%");
+    Library lib;
+    REQUIRE(lib.open(dir.filePath("lib.db"), thumbDir).has_value());
+
+    QSignalSpy busySpy(&lib, &Library::busyChanged);
+    lib.importFolder(QUrl::fromLocalFile(mediaDir));
+    while (lib.busy()) {
+        REQUIRE(busySpy.wait(5000));
+    }
+    REQUIRE(lib.totalCount() == 1);
+    REQUIRE(lib.stats().contains("11 B"));
+
+    const QVariantMap row = lib.get(0);
+    const qint64 id = row.value("id").toLongLong();
+    const QString hash = row.value("hash").toString();
+
+    // move() mit INT_MIN/INT_MAX löst keinen Overflow aus
+    REQUIRE(lib.createPlaylist("P"));
+    const qint64 plId = lib.playlists().at(0).toMap().value("id").toLongLong();
+    REQUIRE(lib.addToPlaylist(plId, id) == Library::PlaylistAdded);
+    REQUIRE_FALSE(lib.move(plId, id, std::numeric_limits<int>::min()));
+    REQUIRE_FALSE(lib.move(plId, id, std::numeric_limits<int>::max()));
+
+    // thumbnailUrl Cache-Busting inkl. Sonderzeichen (#, %)
+    const QString thumbFile = QDir(thumbDir).filePath(hash + ".jpg");
+    writeFile(thumbFile, "jpg-v0");
+    const QString u0 = lib.thumbnailUrl(hash, "", 0.0);
+    REQUIRE_FALSE(u0.contains("?v="));
+    REQUIRE(QUrl(u0).toLocalFile() == thumbFile);
+
+    lib.clearThumbnailCache();
+    writeFile(thumbFile, "jpg-v1");
+    const QString u1 = lib.thumbnailUrl(hash, "", 0.0);
+    REQUIRE(u1.endsWith("?v=1-0"));
+    REQUIRE(QUrl(u1).toLocalFile() == thumbFile);
+
+    // deleteVideo erhöht per-Hash-Epoche
+    REQUIRE(lib.addTag(id, "tag1"));
+    REQUIRE(lib.deleteVideo(id));
+    writeFile(thumbFile, "jpg-v2");
+    const QString u2 = lib.thumbnailUrl(hash, "", 0.0);
+    REQUIRE(u2.endsWith("?v=1-1"));
+    REQUIRE(QUrl(u2).toLocalFile() == thumbFile);
+
+    // Fehlgeschlagenes erneutes open() leert veralteten Zustand
+    REQUIRE(lib.playlists().size() == 1);
+    lib.importFolder(QUrl::fromLocalFile(mediaDir));
+    while (lib.busy()) {
+        REQUIRE(busySpy.wait(5000));
+    }
+    REQUIRE(lib.totalCount() == 1);
+    REQUIRE(lib.addTag(lib.get(0).value("id").toLongLong(), "bleibt"));
+    REQUIRE(lib.tags().size() == 1);
+    REQUIRE(lib.channels().size() == 1);
+
+    REQUIRE_FALSE(lib.open(dir.path(), thumbDir).has_value());
+    REQUIRE(lib.libraryPath().isEmpty());
+    REQUIRE(lib.totalCount() == 0);
+    REQUIRE(lib.visibleCount() == 0);
+    REQUIRE(lib.playlists().isEmpty());
+    REQUIRE(lib.tags().isEmpty());
+    REQUIRE(lib.channels().isEmpty());
+
+    // Fehlgeschlagenes mkpath() bei open() leert ebenfalls vorherigen Zustand
+    REQUIRE(lib.open(dir.filePath("ok2.db"), thumbDir).has_value());
+    REQUIRE(lib.createPlaylist("Temp"));
+    const QString blocker = dir.filePath("not-a-dir");
+    writeFile(blocker, "file");
+    REQUIRE_FALSE(lib.open(blocker + "/sub/lib.db", thumbDir).has_value());
+    CHECK_FALSE(lib.isOpen());
+    CHECK(lib.playlists().isEmpty());
+}
+
+TEST_CASE("Library: importProbedMedia und openSourceUrl-Validierung") {
+    QTemporaryDir dir;
+    REQUIRE(dir.isValid());
+    Library lib;
+
+    // Ungeöffnete Bibliothek
+    Media m;
+    m.path = dir.filePath("a.mp4");
+    m.title = "Clip A";
+    m.channel = "NeuerKanal";
+    m.hash = "aaaa1111bbbb2222";
+    m.videoId = "abc12345678";
+    m.sourceUrl = "https://www.youtube.com/watch?v=abc12345678";
+    m.duration = 42.0;
+    const auto closedRes = lib.importProbedMedia(m, 0, false);
+    CHECK(closedRes.outcome == Library::SingleImportResult::Outcome::Error);
+
+    REQUIRE(lib.open(dir.filePath("single.db"), dir.filePath("thumbs")).has_value());
+    REQUIRE(lib.createPlaylist("Queue"));
+    const qint64 plId = lib.playlists().first().toMap().value("id").toLongLong();
+    lib.setFilter({{"playlist", plId}});
+
+    QSignalSpy resetSpy(&lib, &QAbstractItemModel::modelReset);
+    QSignalSpy suggestSpy(&lib, &Library::suggest);
+    const auto added = lib.importProbedMedia(m, plId, false);
+    REQUIRE(added.outcome == Library::SingleImportResult::Outcome::Added);
+    REQUIRE(added.videoId > 0);
+    CHECK(resetSpy.count() == 1); // nur ein reload() trotz aktiver Playlist
+    CHECK(suggestSpy.count() == 1);
+    CHECK(lib.playlists().first().toMap().value("n").toInt() == 1);
+
+    // Duplikat liefert bestehende videoId
+    const auto dup = lib.importProbedMedia(m, 0, false);
+    CHECK(dup.outcome == Library::SingleImportResult::Outcome::Duplicate);
+    CHECK(dup.videoId == added.videoId);
+
+    // Verschobene Datei liefert bestehende videoId
+    Media moved = m;
+    moved.path = dir.filePath("a_moved.mp4");
+    const auto mv = lib.importProbedMedia(moved, 0, true);
+    CHECK(mv.outcome == Library::SingleImportResult::Outcome::Moved);
+    CHECK(mv.videoId == added.videoId);
+
+    // Ungültige Playlist-ID meldet Hinweis im Statustext
+    Media m2 = m;
+    m2.path = dir.filePath("b.mp4");
+    m2.hash = "cccc3333dddd4444";
+    m2.videoId = "def12345678";
+    const auto badPl = lib.importProbedMedia(m2, 999999, false);
+    CHECK(badPl.outcome == Library::SingleImportResult::Outcome::Added);
+    CHECK(badPl.message.contains("Playlist"));
+
+    // openSourceUrl lehnt leere, unsichere und überlange URLs ab
+    QSignalSpy errSpy(&lib, &Library::error);
+    lib.openSourceUrl("");
+    lib.openSourceUrl("file:///etc/passwd");
+    lib.openSourceUrl("https://www.youtube.com/watch?v=" + QString(2100, 'a'));
+    CHECK(errSpy.count() == 3);
+}
+
+TEST_CASE("Library pagination: matchedCount, hasMore und loadMore", "[library][pagination]") {
+    QTemporaryDir dir;
+    REQUIRE(dir.isValid());
+    const QString dbPath = dir.filePath("lib.db");
+    const QString thumbDir = dir.filePath("thumbs");
+
+    {
+        Database db;
+        REQUIRE(db.open(dbPath).has_value());
+        QList<ImportItem> items;
+        items.reserve(105);
+        for (int i = 0; i < 105; ++i) {
+            items.push_back(ImportItem{
+                .media = Media{.path = QStringLiteral("/v/%1.mp4").arg(i),
+                               .title = QStringLiteral("Video %1").arg(i),
+                               .channel = QStringLiteral("Kanal"),
+                               .description = QString(),
+                               .hash = QStringLiteral("hash-%1").arg(i),
+                               .duration = 60.0,
+                               .fps = 30.0,
+                               .width = 1280,
+                               .height = 720,
+                               .size = 1024},
+                .oldPathMissing = false,
+            });
+        }
+        REQUIRE(db.batchInsert(items).added == 105);
+    }
+
+    Library lib;
+    REQUIRE(lib.open(dbPath, thumbDir).has_value());
+    REQUIRE(lib.pageSize() == 100);
+    REQUIRE(lib.rowCount() == 100);
+    REQUIRE(lib.matchedCount() == 105);
+    REQUIRE(lib.hasMore());
+
+    lib.loadMore();
+    REQUIRE(lib.rowCount() == 105);
+    REQUIRE(lib.matchedCount() == 105);
+    REQUIRE_FALSE(lib.hasMore());
+}

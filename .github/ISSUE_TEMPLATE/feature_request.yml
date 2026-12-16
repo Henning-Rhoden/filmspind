@@ -1,0 +1,32 @@
+name: Funktionswunsch
+description: Eine neue Funktion oder Verbesserung für Filmspind vorschlagen
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke für deinen Vorschlag. Bitte beschreibe zuerst das Problem und dann die gewünschte Lösung. Filmspind bleibt eine lokale Linux-App ohne Streaming und ohne YouTube-API; Downloads sind optional und nur für berechtigte Inhalte gedacht.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem oder Bedarf
+      description: Welche Situation nervt dich oder fehlt dir?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Gewünschte Lösung
+      description: Wie sollte sich Filmspind verhalten?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativen oder Umgehungen (optional)
+  - type: textarea
+    id: context
+    attributes:
+      label: Zusätzlicher Kontext (optional)
+      description: Z. B. Screenshots, Beispiele oder ähnliche Werkzeuge. Bitte keine persönlichen Daten anhängen.

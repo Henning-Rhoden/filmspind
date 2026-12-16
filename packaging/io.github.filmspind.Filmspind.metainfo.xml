@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.filmspind.Filmspind</id>
+  <name>Filmspind</name>
+  <summary>Local archive for downloaded YouTube videos</summary>
+  <summary xml:lang="de">Lokales Archiv für heruntergeladene YouTube-Videos</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <url type="homepage">https://github.com/rhodenhenning-commits/filmspind</url>
+  <url type="bugtracker">https://github.com/rhodenhenning-commits/filmspind/issues</url>
+  <url type="vcs-browser">https://github.com/rhodenhenning-commits/filmspind</url>
+  <launchable type="desktop-id">io.github.filmspind.Filmspind.desktop</launchable>
+  <developer id="io.github.filmspind">
+    <name>Henning Rhoden (Henne)</name>
+  </developer>
+  <description>
+    <p>
+      Filmspind is a native Linux desktop application for indexing and organizing
+      locally saved YouTube videos without API keys, plus an optional background
+      download queue powered by yt-dlp for authorized single-video downloads.
+    </p>
+    <p xml:lang="de">
+      Filmspind ist eine native Linux-Desktop-App zum Indexieren und Organisieren
+      lokal gespeicherter YouTube-Videos ohne API-Schlüssel – inklusive optionaler
+      Download-Warteschlange über yt-dlp für berechtigte Einzelvideo-Downloads.
+    </p>
+    <ul>
+      <li>Background YouTube single-video download queue via yt-dlp with quality presets, target playlist selection, and hybrid yt-dlp updates</li>
+      <li xml:lang="de">YouTube-Download-Warteschlange (Einzelvideos) über yt-dlp im Hintergrund mit Qualitäts-Presets, Ziel-Playlist und hybridem yt-dlp-Update</li>
+      <li>Pre-download duplicate detection via YouTube video ID alongside SHA-256 deduplication and moved-file path updates</li>
+      <li xml:lang="de">Vorab-Duplikaterkennung per YouTube-Video-ID sowie SHA-256-Deduplizierung und automatisches Nachziehen verschobener Dateien</li>
+      <li>Recursive folder import using ffprobe and yt-dlp .info.json metadata</li>
+      <li xml:lang="de">Rekursiver Import mit Metadaten via ffprobe und yt-dlp .info.json</li>
+      <li>SQLite library with FTS5 full-text search (diacritic-insensitive, prefix)</li>
+      <li xml:lang="de">SQLite-Bibliothek mit FTS5-Volltextsuche (diakritik-insensitiv, Prefix)</li>
+      <li>Colored tags with global management, merging, and autocomplete</li>
+      <li xml:lang="de">Farbige Tags mit globaler Verwaltung, Zusammenführen und Autocomplete</li>
+      <li>Local sortable playlists, 5-star ratings, and watched status</li>
+      <li xml:lang="de">Lokale, sortierbare Playlists, 5-Sterne-Bewertungen und Gesehen-Status</li>
+      <li>Statistics charts and export to M3U, M3U8, JSON, and CSV</li>
+      <li xml:lang="de">Statistiken mit Diagrammen sowie Export nach M3U, M3U8, JSON und CSV</li>
+    </ul>
+  </description>
+  <content_rating type="oars-1.1"/>
+  <recommends>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </recommends>
+  <requires>
+    <display_length compare="ge" side="longest">880</display_length>
+  </requires>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Video</category>
+  </categories>
+  <releases>
+    <release version="0.6.0" date="2026-12-16">
+      <description>
+        <p>Localization and robustness release: completes German/English translations for error and status messages, adds true paginated loading with total match counts and a hash index for large libraries, splits the large QML dialogs into focused section components, and updates documentation and tests.</p>
+        <p xml:lang="de">Lokalisierungs- und Robustheitsrelease: vervollständigt die deutschen/englischen Übersetzungen für Fehler- und Statusmeldungen, ergänzt echtes seitenweises Nachladen mit Gesamttrefferzahl und Hash-Index für große Bibliotheken, teilt die großen QML-Dialoge in fokussierte Sektionskomponenten auf und aktualisiert Dokumentation sowie Tests.</p>
+      </description>
+    </release>
+    <release version="0.5.3" date="2026-12-16">
+      <description>
+        <p>Maintenance release: improves keyboard and assistive-technology access for custom buttons, hardens spreadsheet-safe CSV export, localizes remaining primary dialog labels, updates project documentation, and separates export, desktop integration, and yt-dlp update code into focused source units.</p>
+        <p xml:lang="de">Wartungsrelease: verbessert Tastatur- und Screenreader-Zugriff für eigene Schaltflächen, härtet den CSV-Export für Tabellenkalkulationen, übersetzt verbleibende zentrale Dialogtitel, aktualisiert die Projektdokumentation und trennt Export, Desktop-Integration und yt-dlp-Updatecode in fokussierte Quelldateien.</p>
+      </description>
+    </release>
+    <release version="0.5.2" date="2026-12-16">
+      <description>
+        <p>
+          Adds German/English UI language switching (settings + system-locale default),
+          extracts pure yt-dlp helper functions into yt_dlp_util for a smaller downloader
+          translation unit, and marks key interface strings for bilingual display.
+        </p>
+        <p xml:lang="de">
+          Fügt Umschalten der UI-Sprache Deutsch/English hinzu (Einstellungen + System-Locale),
+          lagert reine yt-dlp-Hilfsfunktionen nach yt_dlp_util aus und macht zentrale
+          Oberflächen-Texte zweisprachig.
+        </p>
+      </description>
+    </release>
+    <release version="0.5.1" date="2026-12-16">
+      <description>
+        <p>
+          Maintenance and hardening release: ensures yt-dlp merging status is visible
+          (--no-simulate and --no-quiet alongside --print), anchors regular expressions
+          with \A...\z against trailing newlines and rejects encoded path traversal in
+          update URLs, moves SHA-256 verification and --version checks onto a cancellable
+          background thread with flush/error and TLS availability checks, kills the full
+          process group on update timeouts, falls back across corrupt thumbnail sidecars
+          to ffmpeg, adds the Qt tls plugin and standalone yt-dlp zipapp verification to
+          the AppImage script, queues or merges channel-tag suggestions while another
+          modal is open, prevents duplicate queue retries and stale versions, fixes
+          single-file import metadata and playlist handling, avoids writing settings
+          during smoke tests, detects /media/&lt;user&gt;/&lt;drive&gt; mounts, and
+          polishes dialogs, tooltips, packaging, and tests.
+        </p>
+        <p xml:lang="de">
+          Wartungs- und Härtungs-Release: zeigt den yt-dlp-Zusammenfüge-Status zuverlässig
+          an (--no-simulate und --no-quiet zusätzlich zu --print), verankert reguläre
+          Ausdrücke mit \A...\z gegen angehängte Zeilenumbrüche und lehnt Pfad-Traversal
+          in Update-URLs ab, verlagert SHA-256-Prüfung und --version-Check in einen
+          abbrechbaren Hintergrund-Thread inkl. Flush-/Fehler- und TLS-Prüfung, beendet
+          bei Update-Timeouts die gesamte Prozessgruppe, wechselt bei defekten
+          Sidecar-Thumbnails auf weitere Sidecars oder ffmpeg, ergänzt das Qt-tls-Plugin
+          sowie die Zipapp-Prüfung im AppImage-Skript, puffert bzw. führt
+          Kanal-Tag-Vorschläge bei offenen Dialogen zusammen, verhindert doppelte
+          Retry-Einträge und veraltete Versionsangaben, korrigiert Einzeldatei-Import
+          und Playlist-Zuordnung, überspringt das Speichern von Einstellungen im
+          Smoke-Test, erkennt /media/&lt;user&gt;/&lt;drive&gt;-Mounts und rundet Dialoge,
+          Tooltips, Paketierung und Tests ab.
+        </p>
+      </description>
+    </release>
+    <release version="0.5.0" date="2026-12-16">
+      <description>
+        <p>
+          Integrated optional YouTube single-video downloader (powered by external yt-dlp)
+          and hybrid yt-dlp updater: adds a background download queue (Ctrl+D, sidebar
+          button with active count, and clickable status-bar progress indicator) so you can
+          keep browsing, filtering, and tagging while downloads run; validates strict
+          HTTPS YouTube URLs (youtube.com / youtu.be, canonicalized, --no-playlist,
+          no shell invocation, -- before URL, process-group cancellation including ffmpeg);
+          offers five quality presets (Best, 1080p, 720p, 480p, MP4-compatible), configurable
+          target directory (persisted via QSettings), and optional direct playlist assignment;
+          migrates the SQLite schema to v2 (adding video_id and source_url plus a partial index
+          and extracting them from yt-dlp .info.json sidecars) for pre-download duplicate
+          detection and optional source-link opening in the detail dialog; imports completed
+          downloads directly via background probing without rescanning folders; adds a hybrid
+          yt-dlp update button in the Downloads and Settings dialogs (runs yt-dlp --update when
+          writable, and falls back to downloading the latest official release with tag pinning,
+          strict HTTPS host checks, SHA-256 verification, and executable validation into the
+          user data directory on read-only Flatpak or package-manager installs, with a reset
+          option); updates the Flatpak manifest with --share=network and pinned yt-dlp and deno
+          modules, adds optional BUNDLE_YTDLP=1 support to the AppImage script, and fixes the
+          README screenshot table layout and Markdown formatting.
+        </p>
+        <p xml:lang="de">
+          Integrierter, optionaler YouTube-Einzelvideo-Downloader (über externes yt-dlp) samt
+          hybridem yt-dlp-Updater: neue Hintergrund-Download-Warteschlange (Ctrl+D,
+          Sidebar-Button mit Aktiv-Zähler und klickbare Fortschrittsanzeige in der Statusleiste),
+          sodass beim Herunterladen normal weiter gestöbert, gefiltert und getaggt werden kann;
+          strenge HTTPS-URL-Prüfung (youtube.com / youtu.be, kanonisiert, --no-playlist,
+          ohne Shell, -- vor der URL, Prozessgruppen-Abbruch inkl. ffmpeg); fünf
+          Qualitäts-Presets (Beste Qualität, 1080p, 720p, 480p, MP4-kompatibel),
+          konfigurierbarer Zielordner (per QSettings gespeichert) und optionale direkte
+          Playlist-Zuordnung; SQLite-Schema-Migration auf v2 (neue Spalten video_id und
+          source_url samt partiellem Index sowie Übernahme aus yt-dlp-.info.json-Dateien) für
+          Vorab-Duplikaterkennung und optionales Öffnen der Quell-URL im Detaildialog; direkter
+          Einzeldatei-Import nach Hintergrund-Analyse ohne Ordner-Neuscan; hybrider
+          yt-dlp-Update-Button in Downloads und Einstellungen (führt bei beschreibbarem Binary
+          yt-dlp --update aus und lädt bei schreibgeschützter Flatpak- oder
+          Paketmanager-Installation automatisch das neueste offizielle Release mit Tag-Pinning,
+          strenger HTTPS-Host-Prüfung, SHA-256-Verifikation und Ausführungstest in das
+          Nutzer-Datenverzeichnis, inkl. Zurücksetzen-Option); aktualisiertes Flatpak-Manifest
+          mit --share=network sowie gepinntem yt-dlp und deno, optionales BUNDLE_YTDLP=1 im
+          AppImage-Skript sowie repariertes README-Tabellenlayout und Markdown-Formatierung.
+        </p>
+      </description>
+    </release>
+    <release version="0.4.2" date="2026-12-16">
+      <description>
+        <p>
+          Audit hardening, bugfix, and UI polish release: replaces QPixmapCache clearing with
+          URL query cache-busting epochs so Qt Quick reliably reloads regenerated thumbnails;
+          tracks normal size and maximized state across visibility changes and creates the main
+          window hidden before restoring geometry so maximized restarts and normal-size saving
+          work cleanly; sets the Material style before QApplication; fixes ffmpeg output for
+          paths containing percent signs (-f mjpeg, -nostdin), moves ffmpeg lookup off the UI
+          thread, composites alpha sidecars onto the card surface color, respects EXIF rotation
+          pre-scaling, and normalizes cacheDir to an absolute path; checks regular files
+          (isFile) across media hashing, .info.json, thumbnails, and playback; makes ffprobe
+          startup cancellable, clamps negative sizes/dimensions and huge M3U durations, and
+          sorts discovered import files; hardens SQLite schema/migration/read-only-directory
+          WAL checks, wraps playlist writes/moves in transactions, replaces broad INSERT OR
+          IGNORE with targeted ON CONFLICT DO NOTHING, preserves exact channel names for tag
+          suggestions, and clears stale library state on failed reopen; prevents plain-text
+          tooltips from parsing HTML, guards JS dictionary lookups against Object.prototype
+          keys, deduplicates truncated chart categories, coalesces stats refreshes, avoids
+          overflow in dialogs/chips/status bar, and makes CI AppStream and shell checks strict.
+        </p>
+        <p xml:lang="de">
+          Audit-, Härtungs- und Feinschliff-Release: ersetzt QPixmapCache::clear() durch
+          URL-Query-Versionierung, sodass Qt Quick neu erzeugte Thumbnails zuverlässig neu
+          lädt; verfolgt Normalgröße und Maximiert-Zustand über Sichtbarkeitsänderungen und
+          zeigt das Hauptfenster erst nach Wiederherstellung der Geometrie an; setzt den
+          Material-Stil vor QApplication; behebt ffmpeg-Ausgaben bei Pfaden mit Prozentzeichen
+          (-f mjpeg, -nostdin), verschiebt die ffmpeg-Suche aus dem UI-Thread, legt
+          Alpha-Sidecars auf die Karten-Hintergrundfarbe, berücksichtigt EXIF-Rotation bei der
+          Vorskalierung und normalisiert cacheDir absolut; prüft auf reguläre Dateien (isFile)
+          bei Hashing, .info.json, Thumbnails und Wiedergabe; macht den ffprobe-Start
+          abbrechbar, begrenzt negative Größen/Abmessungen und übergroße M3U-Dauern und
+          sortiert gefundene Import-Dateien; härtet SQLite-Schema-, Migrations- und
+          Read-only-Verzeichnis-Prüfungen (WAL), kapselt Playlist-Schreibvorgänge in
+          Transaktionen, ersetzt pauschales INSERT OR IGNORE durch gezieltes ON CONFLICT DO
+          NOTHING, erhält exakte Kanalnamen für Tag-Vorschläge und leert alten Zustand bei
+          fehlgeschlagenem Öffnen; rendert dynamische Tooltips als Klartext, schützt
+          JS-Lookups vor Object.prototype-Schlüsseln, dedupliziert gekürzte
+          Diagrammkategorien, bündelt Statistik-Updates, verhindert Überläufe in Dialogen,
+          Chips und Statusleiste und macht AppStream- und Shell-Checks in der CI grün.
+        </p>
+      </description>
+    </release>
+    <release version="0.4.1" date="2026-12-16">
+      <description>
+        <p>
+          Stability, correctness, performance, and UI polish release: keeps the active playlist
+          when deleting another playlist or clearing active filter chips; prevents playlist
+          reordering desyncs under active filters; blocks global shortcuts and drag-and-drop
+          while modal dialogs are open; hardens the thumbnail worker (generation tracking,
+          atomic rename, .jpg.part temp files, proper portrait/small-video ffmpeg scaling,
+          debounced update notifications, and QPixmapCache clearing); distinguishes duplicate
+          and error results when adding to playlists; avoids unnecessary DDL writes on already
+          migrated or read-only databases; hardens metadata probing and CSV export; persists
+          view preferences immediately on change and prefers German Qt translations; refines
+          filter/search bar handling, dark-styled checkbox, tooltips, scrollbars, chart theme
+          colors, dialogs, and packaging metadata.
+        </p>
+        <p xml:lang="de">
+          Stabilitäts-, Fehlerbehebungs- und Feinschliff-Release: behält die aktive Playlist
+          beim Löschen einer anderen Playlist und beim Zurücksetzen aktiver Filter-Chips bei;
+          verhindert Desynchronisation beim Umsortieren gefilterter Playlists; deaktiviert
+          globale Tastenkürzel und Drag &amp; Drop bei offenen modalen Dialogen; härtet den
+          Thumbnail-Worker (Generationszähler, atomares Umbenennen, .jpg.part-Dateien,
+          korrekte ffmpeg-Skalierung für Hochformat und kleine Videos, gebündelte
+          Aktualisierungen und QPixmapCache-Leerung); unterscheidet Duplikate und Fehler beim
+          Hinzufügen zu Playlists; vermeidet unnötige Schreibvorgänge bei aktuellen bzw.
+          schreibgeschützten Datenbanken; härtet Metadaten-Auslesen und CSV-Export; speichert
+          Ansichtseinstellungen sofort bei Änderung und bevorzugt deutsche Qt-Übersetzungen;
+          verbessert Filter- und Suchleiste, gestylte ODER-Checkbox, Tooltips, Scrollbars,
+          Diagrammfarben, Dialoge und Paket-Metadaten.
+        </p>
+      </description>
+    </release>
+    <release version="0.4.0" date="2026-12-16">
+      <description>
+        <p>
+          Refined dark studio design across all dialogs, menus, dropdowns, and scrollbars;
+          collapsible sidebar with live playlist and top-rated counts; active filter chips;
+          configurable card density (persisted via QSettings); one-click watched toggle and
+          clickable channel/tag filtering; previous/next browsing and playlist picker in the
+          detail dialog; toast notifications; folder drag-and-drop import; new Settings and
+          Keyboard Shortcuts dialogs; and additional keyboard shortcuts.
+        </p>
+        <p xml:lang="de">
+          Verfeinertes Dark-Studio-Design in allen Dialogen, Menüs, Dropdowns und Scrollbars;
+          einklappbare Sidebar mit Live-Zählern für Playlists und Top-bewertet; aktive
+          Filter-Chips; einstellbare Kartendichte (gespeichert per QSettings);
+          1-Klick-Gesehen-Toggle sowie klickbares Kanal- und Tag-Filtern; Vor-/Zurück-Navigation
+          und Playlist-Menü im Detaildialog; Toast-Benachrichtigungen; Ordner-Import per
+          Drag &amp; Drop; neue Dialoge für Einstellungen und Tastenkürzel sowie erweiterte
+          Shortcuts.
+        </p>
+      </description>
+    </release>
+    <release version="0.3.0" date="2026-12-16">
+      <description>
+        <p>
+          Redesigned dark studio interface with left navigation sidebar, single-row top bar,
+          collapsible filter panel with active-count badge, switchable 16:9 card grid and list view
+          (persisted via QSettings), real cached video thumbnails (yt-dlp sidecars or optional ffmpeg),
+          refreshed detail and statistics dialogs, and a new About dialog.
+        </p>
+        <p xml:lang="de">
+          Neu gestaltete Oberfläche im dunklen Studio-Look mit linker Navigations-Sidebar,
+          einzeiliger Kopfleiste, ausklappbarem Filter-Panel mit Zähler-Badge, umschaltbarer
+          16:9-Karten- und Listenansicht (gespeichert per QSettings), echten gecachten
+          Video-Thumbnails (yt-dlp-Sidecars oder optional ffmpeg), überarbeitetem Detail- und
+          Statistikdialog sowie neuem „Über Filmspind“-Dialog.
+        </p>
+      </description>
+    </release>
+    <release version="0.2.0" date="2026-12-16">
+      <description>
+        <p>
+          Modularized C++ and QML architecture, automatic database migration to schema v1
+          (Unicode-aware tags, foreign keys, indexes, FTS5 triggers), cancellable batched imports,
+          global tag manager, playlist renaming, video removal from library, refreshed icons, and
+          expanded test coverage.
+        </p>
+        <p xml:lang="de">
+          Modularisierte C++- und QML-Architektur, automatische Datenbank-Migration auf Schema v1
+          (Umlaut-fähige Tags, Foreign Keys, Indizes, FTS5-Trigger), abbrechbarer Batch-Import,
+          globale Tag-Verwaltung, Playlist-Umbenennung, Entfernen von Videos aus der Bibliothek,
+          neues Filmspind-Icon und stark erweiterte Tests.
+        </p>
+      </description>
+    </release>
+    <release version="0.1.0" date="2026-12-16">
+      <description>
+        <p>Initial MVP release.</p>
+        <p xml:lang="de">Erste MVP-Version.</p>
+      </description>
+    </release>
+  </releases>
+</component>

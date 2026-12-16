@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Filmspind
+GenericName=Video Archive
+GenericName[de]=Videoarchiv
+Comment=Local searchable archive for downloaded YouTube videos
+Comment[de]=Lokales, durchsuchbares Archiv für heruntergeladene YouTube-Videos
+Exec=filmspind
+Icon=io.github.filmspind.Filmspind
+Terminal=false
+StartupWMClass=io.github.filmspind.Filmspind
+Categories=AudioVideo;Video;
+Keywords=video;youtube;archive;media;library;tags;download;yt-dlp;
+Keywords[de]=Video;YouTube;Archiv;Medien;Bibliothek;Tags;Download;yt-dlp;

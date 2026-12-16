@@ -1,0 +1,122 @@
+#pragma once
+
+#include "media.hpp"
+
+#include <QByteArray>
+#include <QHash>
+#include <QList>
+#include <QMetaType>
+#include <QSet>
+#include <QSqlDatabase>
+#include <QString>
+#include <QStringList>
+#include <QVariantList>
+#include <QVariantMap>
+#include <expected>
+
+struct ImportItem {
+    Media media{};
+    bool oldPathMissing{};
+};
+Q_DECLARE_METATYPE(ImportItem)
+Q_DECLARE_METATYPE(QList<ImportItem>)
+
+struct VideoFilter {
+    QString text{};
+    int sort{};
+    QString channel{};
+    QString tags{};
+    bool anyTag{};
+    int minDur{};
+    int maxDur{};
+    int height{};
+    int watched{}; // 0 = alle, 1 = gesehen, 2 = ungesehen
+    int rating{};  // 0 = alle, -1 = unbewertet, 1..5 = mindestens N Sterne
+    int days{};
+    qint64 playlist{};
+
+    static VideoFilter fromVariantMap(const QVariantMap& map, const QString& text, int sort);
+};
+
+struct LibraryStats {
+    int count{};
+    int unwatchedCount{};
+    int topRatedCount{};
+    double totalDuration{};
+    qint64 totalSize{};
+};
+
+struct BatchSummary {
+    int added{};
+    int duplicates{};
+    int moved{};
+    int errors{};
+    QList<qint64> insertedIds{};
+    QStringList newChannels{};
+    QString lastError{};
+};
+
+class Database {
+  public:
+    static constexpr int kSchemaVersion = 2;
+    static const QList<QByteArray>& videoFields();
+
+    Database();
+    ~Database();
+    Database(const Database&) = delete;
+    Database& operator=(const Database&) = delete;
+
+    [[nodiscard]] std::expected<void, QString> open(const QString& filePath);
+    void close();
+    [[nodiscard]] bool isOpen() const;
+
+    [[nodiscard]] std::expected<QList<QVariantMap>, QString>
+    queryVideos(const VideoFilter& filter, int limit = -1, int offset = 0) const;
+    [[nodiscard]] std::expected<int, QString> countVideos(const VideoFilter& filter) const;
+    [[nodiscard]] std::expected<QVariantMap, QString> videoById(qint64 id) const;
+    [[nodiscard]] std::expected<LibraryStats, QString> stats() const;
+    [[nodiscard]] std::expected<QVariantList, QString> list(const QString& what) const;
+    [[nodiscard]] QHash<QString, QString> loadColors() const;
+    [[nodiscard]] QSet<QString> existingTagKeys() const;
+    [[nodiscard]] QSet<QString> knownPaths() const;
+    [[nodiscard]] QHash<QString, QString> knownHashes() const;
+    [[nodiscard]] QString titleByVideoId(const QString& videoId) const;
+    [[nodiscard]] qint64 idByHash(const QString& hash) const;
+
+    [[nodiscard]] BatchSummary batchInsert(const QList<ImportItem>& items);
+    [[nodiscard]] std::expected<void, QString> setRating(qint64 id, int stars);
+    [[nodiscard]] std::expected<void, QString> setWatched(qint64 id, bool watched);
+    [[nodiscard]] std::expected<void, QString> deleteVideo(qint64 id);
+
+    [[nodiscard]] std::expected<void, QString> addTag(qint64 id, const QString& tag);
+    [[nodiscard]] std::expected<void, QString> removeTag(qint64 id, const QString& tag);
+    [[nodiscard]] std::expected<int, QString> tagChannel(const QString& channel);
+    [[nodiscard]] std::expected<void, QString> renameTag(const QString& oldTag, const QString& newTag);
+    [[nodiscard]] std::expected<void, QString> deleteTag(const QString& tag);
+    [[nodiscard]] std::expected<void, QString> setColor(const QString& tag, const QString& color);
+
+    [[nodiscard]] std::expected<qint64, QString> createPlaylist(const QString& name);
+    [[nodiscard]] std::expected<void, QString> renamePlaylist(qint64 playlist, const QString& name);
+    [[nodiscard]] std::expected<void, QString> deletePlaylist(qint64 playlist);
+    [[nodiscard]] std::expected<bool, QString> addToPlaylist(qint64 playlist, qint64 video);
+    [[nodiscard]] std::expected<void, QString> removeFromPlaylist(qint64 playlist, qint64 video);
+    [[nodiscard]] std::expected<bool, QString> moveInPlaylist(qint64 playlist, qint64 video, int delta);
+
+    [[nodiscard]] std::expected<void, QString> checkIntegrity() const;
+
+  private:
+    [[nodiscard]] QSqlDatabase db() const;
+    [[nodiscard]] std::expected<void, QString> exec(const QString& sql, const QVariantList& args = {}) const;
+    [[nodiscard]] bool tableExists(const QString& name) const;
+    [[nodiscard]] bool videoColumnExists(const QString& column) const;
+    [[nodiscard]] bool hasRequiredSchemaObjects() const;
+    [[nodiscard]] std::expected<void, QString> ensureVideoSourceColumns() const;
+    [[nodiscard]] std::expected<void, QString> migrate();
+    [[nodiscard]] std::expected<void, QString> migrateToV1();
+    [[nodiscard]] std::expected<void, QString> migrateToV2();
+    [[nodiscard]] std::expected<void, QString> createSchemaV1Tables(bool asNew) const;
+    [[nodiscard]] std::expected<void, QString> createIndexesAndFts(bool rebuildFts) const;
+    [[nodiscard]] std::expected<void, QString> pruneOrphanColors() const;
+
+    QString m_connectionName{};
+};

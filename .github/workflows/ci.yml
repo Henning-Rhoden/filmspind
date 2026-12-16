@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      CC: gcc-14
+      CXX: g++-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Qt 6.8.3 installieren
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          modules: qtcharts qtimageformats
+          cache: 'true'
+
+      - name: Systemabhängigkeiten installieren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build ffmpeg catch2 g++-14 clang-format shellcheck python3-yaml \
+            desktop-file-utils appstream libgl1-mesa-dev libxkbcommon-dev
+
+      - name: Formatierung prüfen (clang-format)
+        run: |
+          clang-format --dry-run --Werror src/*.hpp src/*.cpp tests/*.cpp tests/qml/*.cpp
+
+      - name: Paket- und Desktop-Dateien prüfen
+        run: |
+          sh -n packaging/appimage.sh
+          shellcheck -s sh -S style packaging/appimage.sh
+          python3 -c "import yaml; yaml.safe_load(open('packaging/io.github.filmspind.Filmspind.yml'))"
+          desktop-file-validate packaging/io.github.filmspind.Filmspind.desktop
+          appstreamcli validate --no-net \
+            packaging/io.github.filmspind.Filmspind.metainfo.xml
+
+      - name: Debug-Build & Pflicht-Tests
+        run: |
+          cmake --preset ci
+          cmake --build --preset ci
+          cmake --build --preset ci --target filmspind_core_qmllint
+          ctest --preset ci --no-tests=error
+
+      - name: Release-Build
+        run: |
+          cmake --preset release
+          cmake --build --preset release
