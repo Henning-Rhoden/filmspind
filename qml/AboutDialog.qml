@@ -15,6 +15,7 @@ Dialog {
 
     readonly property var features: [
         L10n.t("YouTube-Downloads & Warteschlange (yt-dlp)", "YouTube downloads & queue (yt-dlp)"),
+        L10n.t("Live-Fortschritt im Download-Popup", "Live progress panel in the downloads popup"),
         L10n.t("Vorab-Duplikatprüfung per Video-ID", "Pre-download duplicate check by video ID"),
         L10n.t("Rekursiver Import & yt-dlp (.info.json)", "Recursive import & yt-dlp (.info.json)"),
         L10n.t("SHA-256-Duplikat- & Umzugs-Erkennung", "SHA-256 duplicate & moved-file detection"),

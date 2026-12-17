@@ -29,6 +29,8 @@
       <li xml:lang="de">YouTube-Download-Warteschlange (Einzelvideos) über yt-dlp im Hintergrund mit Qualitäts-Presets, Ziel-Playlist und hybridem yt-dlp-Update</li>
       <li>Right-click Paste menu in the YouTube downloads URL field</li>
       <li xml:lang="de">Rechtsklick-Einfügen im URL-Feld der YouTube-Downloads</li>
+      <li>Live download progress card with percentage, speed, and animated progress bar in the downloads popup</li>
+      <li xml:lang="de">Live-Fortschrittskarte mit Prozentwert, Geschwindigkeit und animiertem Balken im Download-Popup</li>
       <li>Pre-download duplicate detection via YouTube video ID alongside SHA-256 deduplication and moved-file path updates</li>
       <li xml:lang="de">Vorab-Duplikaterkennung per YouTube-Video-ID sowie SHA-256-Deduplizierung und automatisches Nachziehen verschobener Dateien</li>
       <li>Recursive folder import using ffprobe and yt-dlp .info.json metadata</li>
@@ -60,8 +62,8 @@
   <releases>
     <release version="0.6.2" date="2026-12-17">
       <description>
-        <p>Bug fix release: export now reports database errors instead of silently exporting only the loaded page, deleted library or playlist rows refill the current page and recompute pagination state, QML row lookup uses the C++ hash index, database schema checks propagate errors and verify required objects by list, duplicated helper code was consolidated into internal headers, QML indentation was cleaned up, and downloader test hooks are compiled only in test builds. The URL field in the YouTube downloads popup now offers a right-click Paste menu.</p>
-        <p xml:lang="de">Fehlerbehebungsrelease: Der Export meldet Datenbankfehler jetzt, statt still nur die geladene Seite zu exportieren; nach dem Löschen von Bibliotheks- oder Playlist-Zeilen wird die aktuelle Seite aufgefüllt und der Pagination-Zustand neu berechnet; der QML-Zeilen-Lookup nutzt den C++-Hash-Index; Datenbankschema-Prüfungen geben Fehler weiter und prüfen Pflichtobjekte per Liste; doppelter Helfercode wurde in interne Header zusammengeführt; die QML-Einrückung wurde bereinigt; Downloader-Test-Haken werden nur noch in Test-Builds kompiliert. Das URL-Feld im YouTube-Download-Popup bietet jetzt ein Rechtsklick-Menü zum Einfügen.</p>
+        <p>Bug fix release: export now reports database errors instead of silently exporting only the loaded page, deleted library or playlist rows refill the current page and recompute pagination state, QML row lookup uses the C++ hash index, database schema checks propagate errors and verify required objects by list, duplicated helper code was consolidated into internal headers, QML indentation was cleaned up, and downloader test hooks are compiled only in test builds. The URL field in the YouTube downloads popup now offers a right-click Paste menu, and a live progress card with percentage, speed, and an animated bar shows the current download above the queue.</p>
+        <p xml:lang="de">Fehlerbehebungsrelease: Der Export meldet Datenbankfehler jetzt, statt still nur die geladene Seite zu exportieren; nach dem Löschen von Bibliotheks- oder Playlist-Zeilen wird die aktuelle Seite aufgefüllt und der Pagination-Zustand neu berechnet; der QML-Zeilen-Lookup nutzt den C++-Hash-Index; Datenbankschema-Prüfungen geben Fehler weiter und prüfen Pflichtobjekte per Liste; doppelter Helfercode wurde in interne Header zusammengeführt; die QML-Einrückung wurde bereinigt; Downloader-Test-Haken werden nur noch in Test-Builds kompiliert. Das URL-Feld im YouTube-Download-Popup bietet jetzt ein Rechtsklick-Menü zum Einfügen, und eine Live-Fortschrittskarte mit Prozentwert, Geschwindigkeit und animiertem Balken zeigt den aktuellen Download über der Warteschlange.</p>
       </description>
     </release>
     <release version="0.6.1" date="2026-12-16">

@@ -415,6 +415,203 @@ Dialog {
                 }
             }
 
+            // Live-Fortschritt des aktuellen Downloads
+            Rectangle {
+                id: liveCard
+                objectName: "downloadProgressCard"
+                visible: dlg.downloader && dlg.downloader.busy
+                Layout.fillWidth: true
+                Layout.preferredHeight: liveCard.visible ? liveContent.implicitHeight + 28 : 0
+                radius: Theme.radiusMd
+                color: Theme.bgSurface
+                border.width: 1
+                border.color: Theme.borderAccent
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "#13243a" }
+                    GradientStop { position: 1.0; color: Theme.bgSurface }
+                }
+
+                readonly property bool progressKnown: dlg.downloader !== null && dlg.downloader.currentProgress >= 0
+                readonly property real progressValue: progressKnown
+                    ? Math.max(0, Math.min(1, dlg.downloader.currentProgress))
+                    : 0
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    anchors.leftMargin: 1
+                    anchors.topMargin: 11
+                    anchors.bottomMargin: 11
+                    width: 3
+                    radius: 2
+                    color: Theme.accentText
+                    opacity: 0.9
+                }
+
+                ColumnLayout {
+                    id: liveContent
+                    anchors.fill: parent
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 16
+                    anchors.topMargin: 14
+                    anchors.bottomMargin: 14
+                    spacing: 10
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 12
+
+                        Item {
+                            Layout.preferredWidth: 40
+                            Layout.preferredHeight: 40
+                            Layout.alignment: Qt.AlignVCenter
+
+                            Rectangle {
+                                id: pulseRing
+                                anchors.fill: parent
+                                radius: Theme.radiusMd
+                                color: "transparent"
+                                border.width: 1
+                                border.color: Theme.accentText
+                                opacity: 0
+                            }
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: Theme.radiusMd
+                                color: Theme.accentSubtle
+                                border.width: 1
+                                border.color: Theme.borderAccent
+                                Icon {
+                                    anchors.centerIn: parent
+                                    name: "download"
+                                    size: 19
+                                    color: Theme.accentText
+                                }
+                            }
+
+                            SequentialAnimation {
+                                running: liveCard.visible
+                                loops: Animation.Infinite
+                                NumberAnimation {
+                                    target: pulseRing
+                                    property: "scale"
+                                    from: 1.0
+                                    to: 1.32
+                                    duration: 1500
+                                    easing.type: Easing.OutQuad
+                                }
+                                NumberAnimation {
+                                    target: pulseRing
+                                    property: "opacity"
+                                    from: 0.35
+                                    to: 0.0
+                                    duration: 1500
+                                    easing.type: Easing.OutQuad
+                                }
+                                PropertyAction { target: pulseRing; property: "scale"; value: 1.0 }
+                                PropertyAction { target: pulseRing; property: "opacity"; value: 0.0 }
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            Label {
+                                text: L10n.currentDownload
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                                color: Theme.textPrimary
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                text: dlg.downloader ? dlg.downloader.currentSummary : ""
+                                textFormat: Text.PlainText
+                                elide: Text.ElideRight
+                                font.pixelSize: 11
+                                color: Theme.textSecondary
+                            }
+                        }
+
+                        Label {
+                            objectName: "downloadProgressPercent"
+                            Layout.alignment: Qt.AlignVCenter
+                            text: liveCard.progressKnown
+                                ? (String(Math.round(liveCard.progressValue * 100)) + (L10n.isEnglish ? "%" : " %"))
+                                : "…"
+                            font.pixelSize: 20
+                            font.weight: Font.Bold
+                            color: Theme.accentText
+                            horizontalAlignment: Text.AlignRight
+                        }
+                    }
+
+                    Item {
+                        id: progressTrack
+                        objectName: "downloadProgressTrack"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 8
+                        clip: true
+                        Accessible.role: Accessible.ProgressBar
+                        Accessible.name: L10n.currentDownload
+                        Accessible.description: dlg.downloader ? dlg.downloader.currentSummary : ""
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 4
+                            color: Theme.bgInput
+                            border.width: 1
+                            border.color: Theme.borderSubtle
+                        }
+
+                        Rectangle {
+                            id: progressFill
+                            visible: liveCard.progressKnown
+                            anchors.left: parent.left
+                            anchors.leftMargin: 1
+                            anchors.verticalCenter: parent.verticalCenter
+                            height: parent.height - 2
+                            width: Math.max(0, Math.min(parent.width - 2, (parent.width - 2) * liveCard.progressValue))
+                            radius: 3
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0.0; color: Theme.accent }
+                                GradientStop { position: 0.65; color: Theme.accentText }
+                                GradientStop { position: 1.0; color: "#a5d6ff" }
+                            }
+                            Behavior on width {
+                                NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+                            }
+                        }
+
+                        Rectangle {
+                            id: indeterminateSegment
+                            visible: !liveCard.progressKnown
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.max(58, progressTrack.width * 0.34)
+                            height: parent.height - 2
+                            radius: 3
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0.0; color: "#00000000" }
+                                GradientStop { position: 0.5; color: Theme.accentText }
+                                GradientStop { position: 1.0; color: "#00000000" }
+                            }
+                            NumberAnimation on x {
+                                running: liveCard.visible && !liveCard.progressKnown
+                                from: -indeterminateSegment.width
+                                to: progressTrack.width
+                                duration: 1300
+                                loops: Animation.Infinite
+                                easing.type: Easing.InOutSine
+                            }
+                        }
+                    }
+                }
+            }
+
             DownloadQueueSection {
                 downloader: dlg.downloader
                 onOpenVideoRequested: videoId => {

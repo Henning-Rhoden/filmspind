@@ -160,6 +160,7 @@ QtObject {
         "Only for your own, openly licensed, or otherwise authorized downloads. Continues in the background.")
     readonly property string noPlaylist: t("Keine Playlist", "No playlist")
     readonly property string activeCount: t("%1 aktiv", "%1 active")
+    readonly property string currentDownload: t("Aktueller Download", "Current download")
 
     // Settings
     readonly property string settingsTitle: t("Einstellungen & Speicher", "Settings & storage")

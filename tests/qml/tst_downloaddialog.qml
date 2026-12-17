@@ -34,6 +34,12 @@ TestCase {
         verify(pasteItem !== null)
         compare(pasteItem.text, "Einfügen")
 
+        const progressCard = findChild(dlg.contentItem, "downloadProgressCard")
+        verify(progressCard !== null)
+        compare(progressCard.visible, false)
+        const progressTrack = findChild(progressCard, "downloadProgressTrack")
+        verify(progressTrack !== null)
+
         mouseClick(field, field.width / 2, field.height / 2, Qt.RightButton)
         tryCompare(menu, "visible", true)
 

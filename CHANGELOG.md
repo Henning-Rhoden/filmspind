@@ -7,6 +7,7 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 
 ### Hinzugefügt
 - **Rechtsklick-Einfügen im Download-Popup:** Das URL-Feld im YouTube-Download-Popup öffnet per Rechtsklick ein kleines Kontextmenü mit dem Eintrag „Einfügen“ (Deutsch/English, ohne Icon). Der Eintrag ist nur aktiv, wenn die Zwischenablage Text enthält; ein Klick fügt den Link in das Feld ein.
+- **Live-Fortschrittskarte im Download-Popup:** Über der Warteschlange erscheint während eines laufenden Downloads eine eigene Statuskarte mit Icon, aktuellem Status (Prozent, Geschwindigkeit, ETA), großem Prozentwert und animiertem Farbverlaufs-Balken; bei unbekanntem Fortschritt gleitet ein Lichtsegment durch den Balken. Die Karte ist nur sichtbar, solange `downloader.busy` wahr ist, und die bestehenden Balken in den Warteschlangen-Zeilen bleiben erhalten.
 
 ### Behoben
 - **Export:** `Library::exportTo()` meldet Datenbankfehler als Fehlermeldung und bricht ab, statt still nur die geladene Seite zu exportieren.
@@ -24,7 +25,7 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 - Neuer Test prüft, dass alle `AppI18n::tr`-, `trLib`-, `trDl`-, `trDownloader`- und `formatSqlError`-Texte aus `src/*.cpp` im Wörterbuch stehen.
 - Neuer Test für `batchInsert` mit getauschter Datei am gleichen Pfad.
 - Neue Tests für das Auffüllen der Seite nach Löschen/Playlist-Entfernung und für den `exportTo`-Fehlerfall.
-- Neuer QML-Test prüft Rechtsklick, Menü und Einfügen im Download-URL-Feld.
+- Neuer QML-Test prüft Rechtsklick, Menü und Einfügen im Download-URL-Feld sowie die im Leerlauf ausgeblendete Fortschrittskarte.
 
 ## [0.6.1] - 2026-12-16
 
