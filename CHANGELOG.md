@@ -6,6 +6,7 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 ## [0.6.2]
 
 ### Hinzugefügt
+- **Automatisch als gesehen beim Abspielen:** Startet die Wiedergabe über Karte, Listen-Zeile, Detaildialog oder Kontextmenü erfolgreich im System-Player, markiert Filmspind das Video automatisch als gesehen. Der Sidebar-Zähler und die Ansicht „Ungesehen“ aktualisieren sich sofort. Schlägt das Öffnen fehl oder war das Video bereits gesehen, ändert sich nichts.
 - **Rechtsklick-Einfügen im Download-Popup:** Das URL-Feld im YouTube-Download-Popup öffnet per Rechtsklick ein kleines Kontextmenü mit dem Eintrag „Einfügen“ (Deutsch/English, ohne Icon). Der Eintrag ist nur aktiv, wenn die Zwischenablage Text enthält; ein Klick fügt den Link in das Feld ein.
 - **Live-Fortschrittskarte im Download-Popup:** Über der Warteschlange erscheint während eines laufenden Downloads eine eigene Statuskarte mit Icon, aktuellem Status (Prozent, Geschwindigkeit, ETA), großem Prozentwert und animiertem Farbverlaufs-Balken; bei unbekanntem Fortschritt gleitet ein Lichtsegment durch den Balken. Die Karte ist nur sichtbar, solange `downloader.busy` wahr ist, und die bestehenden Balken in den Warteschlangen-Zeilen bleiben erhalten.
 
@@ -26,6 +27,7 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 - Neuer Test für `batchInsert` mit getauschter Datei am gleichen Pfad.
 - Neue Tests für das Auffüllen der Seite nach Löschen/Playlist-Entfernung und für den `exportTo`-Fehlerfall.
 - Neuer QML-Test prüft Rechtsklick, Menü und Einfügen im Download-URL-Feld sowie die im Leerlauf ausgeblendete Fortschrittskarte.
+- Neuer Unit-Test prüft, dass `play()` ein Video nach erfolgreichem Öffnen als gesehen markiert, bereits gesehene Einträge nicht erneut aktualisiert und bei fehlgeschlagenem Öffnen nichts ändert.
 
 ## [0.6.1] - 2026-12-16
 

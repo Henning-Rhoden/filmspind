@@ -590,3 +590,70 @@ TEST_CASE("Library exportTo meldet Datenbankfehler statt Teil-Export", "[library
     CHECK_FALSE(QFile::exists(outPath));
     CHECK(errSpy.count() == 1);
 }
+
+TEST_CASE("Library play markiert Video nach erfolgreichem Öffnen als gesehen", "[library][play][watched]") {
+    QTemporaryDir dir;
+    REQUIRE(dir.isValid());
+    const QString videoPath = writeFile(dir.filePath("clip.mp4"), "video");
+
+    Library lib;
+    REQUIRE(lib.open(dir.filePath("lib.db"), dir.filePath("thumbs")).has_value());
+    lib.setFilter({{"watched", 2}});
+
+    const auto imported = lib.importProbedMedia(Media{.path = videoPath,
+                                                      .title = QStringLiteral("Clip"),
+                                                      .channel = QStringLiteral("Kanal"),
+                                                      .description = QString(),
+                                                      .hash = QStringLiteral("hash-play"),
+                                                      .duration = 60.0,
+                                                      .fps = 30.0,
+                                                      .width = 1280,
+                                                      .height = 720,
+                                                      .size = 1024});
+    REQUIRE(imported.outcome == Library::SingleImportResult::Outcome::Added);
+    const qint64 id = imported.videoId;
+    REQUIRE(id > 0);
+    REQUIRE(lib.unwatchedCount() == 1);
+    REQUIRE(lib.visibleCount() == 1);
+    QSignalSpy errorSpy(&lib, &Library::error);
+
+    QUrl opened;
+    lib.setOpenUrlHandlerForTest([&](const QUrl& url) {
+        opened = url;
+        return true;
+    });
+    lib.play(id, videoPath);
+    CHECK(opened == QUrl::fromLocalFile(videoPath));
+    CHECK(lib.byId(id).value("watched").toInt() == 1);
+    CHECK(lib.unwatchedCount() == 0);
+    CHECK(lib.visibleCount() == 0);
+    CHECK(errorSpy.count() == 0);
+
+    // Bereits gesehen: erneutes Abspielen aktualisiert weder Modell noch Zähler.
+    QSignalSpy dataSpy(&lib, &Library::dataChanged);
+    QSignalSpy updatedSpy(&lib, &Library::videoUpdated);
+    lib.play(id, videoPath);
+    CHECK(dataSpy.count() == 0);
+    CHECK(updatedSpy.count() == 0);
+
+    // Fehlgeschlagenes Öffnen markiert nicht als gesehen.
+    const QString secondPath = writeFile(dir.filePath("second.mp4"), "second");
+    const auto second = lib.importProbedMedia(Media{.path = secondPath,
+                                                    .title = QStringLiteral("Zwei"),
+                                                    .channel = QStringLiteral("Kanal"),
+                                                    .description = QString(),
+                                                    .hash = QStringLiteral("hash-play-2"),
+                                                    .duration = 30.0,
+                                                    .fps = 30.0,
+                                                    .width = 1280,
+                                                    .height = 720,
+                                                    .size = 512});
+    REQUIRE(second.outcome == Library::SingleImportResult::Outcome::Added);
+    REQUIRE(lib.visibleCount() == 1);
+    lib.setOpenUrlHandlerForTest([](const QUrl&) { return false; });
+    lib.play(second.videoId, secondPath);
+    CHECK(lib.byId(second.videoId).value("watched").toInt() == 0);
+    CHECK(lib.unwatchedCount() == 1);
+    CHECK(lib.visibleCount() == 1);
+    CHECK(errorSpy.count() == 1);
+}

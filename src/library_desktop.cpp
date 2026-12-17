@@ -9,6 +9,7 @@
 #include <QGuiApplication>
 #include <QSaveFile>
 #include <QUrl>
+#include <utility>
 
 namespace {
 
@@ -45,7 +46,7 @@ bool Library::exportTo(const QUrl& file) {
     return true;
 }
 
-void Library::play(const QString& path) {
+void Library::play(qint64 id, const QString& path) {
     if (path.isEmpty()) {
         emit error(trLib("No file path available."));
         return;
@@ -54,10 +55,33 @@ void Library::play(const QString& path) {
         emit error(trLib("File not found: ") + path);
         return;
     }
-    if (!QDesktopServices::openUrl(QUrl::fromLocalFile(path))) {
+    const QUrl url = QUrl::fromLocalFile(path);
+    bool opened = false;
+#ifdef FILMSPIND_ENABLE_TEST_HOOKS
+    if (m_openUrlHandlerForTest) {
+        opened = m_openUrlHandlerForTest(url);
+    } else
+#endif
+    {
+        opened = QDesktopServices::openUrl(url);
+    }
+    if (!opened) {
         emit error(trLib("Could not open: ") + path);
+        return;
+    }
+    if (id > 0) {
+        const auto row = m_db.videoById(id);
+        if (row && row->value("watched").toInt() == 0) {
+            setWatched(id, true);
+        }
     }
 }
+
+#ifdef FILMSPIND_ENABLE_TEST_HOOKS
+void Library::setOpenUrlHandlerForTest(std::function<bool(const QUrl&)> handler) {
+    m_openUrlHandlerForTest = std::move(handler);
+}
+#endif
 
 void Library::openSourceUrl(const QString& rawUrl) {
     const QString trimmed = rawUrl.trimmed();

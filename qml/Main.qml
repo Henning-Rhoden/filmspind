@@ -553,7 +553,7 @@ ApplicationWindow {
                             isCurrent: win.keyboardNav && grid.activeFocus && grid.currentIndex === Number(cell.model.index)
 
                             onActivated: { win.keyboardNav = false; win.openVideoAt(Number(cell.model.index)) }
-                            onPlayRequested: { win.keyboardNav = false; win.lib.play(String(cell.model.path || "")) }
+                            onPlayRequested: { win.keyboardNav = false; win.lib.play(Number(cell.model.id), String(cell.model.path || "")) }
                             onContextRequested: { win.keyboardNav = false; win.openContextAt(Number(cell.model.index)) }
                             onToggleWatchedRequested: win.toggleWatchedAt(Number(cell.model.id), Boolean(Number(cell.model.watched || 0)))
                             onChannelClicked: ch => win.filterByChannel(ch)
@@ -613,7 +613,7 @@ ApplicationWindow {
                         isCurrent: win.keyboardNav && listView.activeFocus && listView.currentIndex === Number(lrow.model.index)
 
                         onActivated: { win.keyboardNav = false; win.openVideoAt(Number(lrow.model.index)) }
-                        onPlayRequested: { win.keyboardNav = false; win.lib.play(String(lrow.model.path || "")) }
+                        onPlayRequested: { win.keyboardNav = false; win.lib.play(Number(lrow.model.id), String(lrow.model.path || "")) }
                         onContextRequested: { win.keyboardNav = false; win.openContextAt(Number(lrow.model.index)) }
                         onToggleWatchedRequested: win.toggleWatchedAt(Number(lrow.model.id), Boolean(Number(lrow.model.watched || 0)))
                         onChannelClicked: ch => win.filterByChannel(ch)

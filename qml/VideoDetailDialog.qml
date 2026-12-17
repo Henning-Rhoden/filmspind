@@ -130,6 +130,7 @@ Dialog {
 
                 VideoDetailBanner {
                     library: dlg.lib
+                    videoId: dlg.videoId
                     videoPath: dlg.videoPath
                     thumbSource: dlg.thumbSource
                     paletteColors: dlg.paletteColors
@@ -369,7 +370,7 @@ Dialog {
                             text: L10n.play
                             iconName: "play"
                             variant: "primary"
-                            onClicked: dlg.lib.play(dlg.videoPath)
+                            onClicked: dlg.lib.play(dlg.videoId, dlg.videoPath)
                         }
                     }
 

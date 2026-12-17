@@ -9,6 +9,7 @@ Item {
     id: root
 
     required property Library library
+    property int videoId: 0
     property string videoPath: ""
     property string thumbSource: ""
     property var paletteColors: []
@@ -78,17 +79,17 @@ Item {
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: L10n.play
-        Accessible.onPressAction: root.library.play(root.videoPath)
+        Accessible.onPressAction: root.library.play(root.videoId, root.videoPath)
         Keys.onReturnPressed: event => {
-            root.library.play(root.videoPath)
+            root.library.play(root.videoId, root.videoPath)
             event.accepted = true
         }
         Keys.onEnterPressed: event => {
-            root.library.play(root.videoPath)
+            root.library.play(root.videoId, root.videoPath)
             event.accepted = true
         }
         Keys.onSpacePressed: event => {
-            if (!event.isAutoRepeat) root.library.play(root.videoPath)
+            if (!event.isAutoRepeat) root.library.play(root.videoId, root.videoPath)
             event.accepted = true
         }
         Behavior on scale { NumberAnimation { duration: 100 } }
@@ -106,7 +107,7 @@ Item {
             cursorShape: Qt.PointingHandCursor
             onClicked: {
                 bannerPlayBtn.forceActiveFocus()
-                root.library.play(root.videoPath)
+                root.library.play(root.videoId, root.videoPath)
             }
         }
     }

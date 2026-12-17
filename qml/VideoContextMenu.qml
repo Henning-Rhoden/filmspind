@@ -98,7 +98,7 @@ Menu {
     StyledItem {
         iconName: "play"
         text: L10n.openWithSystemPlayer
-        onTriggered: rootMenu.lib.play(String(rootMenu.video.path || ""))
+        onTriggered: rootMenu.lib.play(rootMenu.videoId, String(rootMenu.video.path || ""))
     }
     StyledItem {
         iconName: "folderOpen"

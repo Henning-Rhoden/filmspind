@@ -17,6 +17,7 @@
 #include <QtQml/qqmlregistration.h>
 #include <cstdint>
 #include <expected>
+#include <functional>
 
 class Library : public QAbstractListModel {
     Q_OBJECT
@@ -131,7 +132,7 @@ class Library : public QAbstractListModel {
     Q_INVOKABLE bool deleteVideo(qint64 id);
 
     Q_INVOKABLE bool exportTo(const QUrl& file);
-    Q_INVOKABLE void play(const QString& path);
+    Q_INVOKABLE void play(qint64 id, const QString& path);
     Q_INVOKABLE void openSourceUrl(const QString& rawUrl);
     Q_INVOKABLE void revealInFileManager(const QString& path);
     Q_INVOKABLE void copyToClipboard(const QString& text);
@@ -143,6 +144,10 @@ class Library : public QAbstractListModel {
     Q_INVOKABLE QString libraryPath() const { return m_dbPath; }
     Q_INVOKABLE QString prettyPath(const QString& path) const;
     Q_INVOKABLE QUrl firstDirectoryUrl(const QList<QUrl>& urls) const;
+
+#ifdef FILMSPIND_ENABLE_TEST_HOOKS
+    void setOpenUrlHandlerForTest(std::function<bool(const QUrl&)> handler);
+#endif
 
   signals:
     void statusChanged();
@@ -229,4 +234,7 @@ class Library : public QAbstractListModel {
     QTimer m_thumbNotifyTimer;
     ThumbnailCache m_thumbnails;
     Importer m_importer; // zuletzt: stoppt Worker vor Zerstörung von m_db
+#ifdef FILMSPIND_ENABLE_TEST_HOOKS
+    std::function<bool(const QUrl&)> m_openUrlHandlerForTest{};
+#endif
 };
