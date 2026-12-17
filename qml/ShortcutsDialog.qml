@@ -18,6 +18,8 @@ Dialog {
         { keys: ["Ctrl", "B"], desc: L10n.t("Seitenleiste ein-/ausklappen", "Toggle sidebar") },
         { keys: ["Ctrl", "G"], desc: L10n.t("Kartenansicht wählen", "Switch to card view") },
         { keys: ["Ctrl", "L"], desc: L10n.t("Listenansicht wählen", "Switch to list view") },
+        { keys: ["Ctrl", "Shift", "A"], desc: L10n.t("Auswahlmodus ein-/ausschalten", "Toggle selection mode") },
+        { keys: ["Ctrl", "A"], desc: L10n.t("Alle Treffer auswählen", "Select all matches") },
         { keys: ["Ctrl", ","], desc: L10n.t("Einstellungen öffnen", "Open settings") },
         { keys: ["F1"], desc: L10n.t("Tastenkürzel anzeigen", "Show keyboard shortcuts") },
         { keys: ["Ctrl", "Q"], desc: L10n.t("Anwendung beenden", "Quit application") }

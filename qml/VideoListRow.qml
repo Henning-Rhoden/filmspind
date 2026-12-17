@@ -215,6 +215,7 @@ Rectangle {
             Image { anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.bottomMargin: -1; anchors.leftMargin: -1; width: 7; height: 7; rotation: 270; source: row.cornerUri; sourceSize: Qt.size(16, 16) }
 
             Rectangle {
+                objectName: "rowSelectionCheck"
                 visible: row.selectionMode || row.selected
                 anchors.top: parent.top
                 anchors.left: parent.left

@@ -200,6 +200,18 @@ ApplicationWindow {
         lib.clearSelection()
     }
 
+    function selectAllMatches(): void {
+        if (lib.matchedCount <= 0) {
+            return
+        }
+        if (!selectionMode) {
+            selectionMode = true
+            selectionAnchor = -1
+            selectionHadItems = false
+        }
+        lib.selectAll()
+    }
+
     function activateRow(row: int, modifiers: int): void {
         if (row < 0 || row >= lib.visibleCount) {
             return
@@ -324,6 +336,16 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+2"; enabled: !win.modalOpen; onActivated: win.selectSection("unwatched") }
     Shortcut { sequence: "Ctrl+3"; enabled: !win.modalOpen; onActivated: win.selectSection("topRated") }
     Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
+    Shortcut {
+        sequence: "Ctrl+Shift+A"
+        enabled: !win.modalOpen && !topBar.searchFocused
+        onActivated: win.toggleSelectionMode()
+    }
+    Shortcut {
+        sequence: "Ctrl+A"
+        enabled: !win.modalOpen && !topBar.searchFocused && win.lib.matchedCount > 0
+        onActivated: win.selectAllMatches()
+    }
     Shortcut {
         sequence: "Escape"
         enabled: !win.modalOpen && !topBar.searchFocused && (win.selectionMode || win.filterOpen)
@@ -511,6 +533,7 @@ ApplicationWindow {
                 onViewModeSelected: mode => win.viewMode = mode
                 onExportRequested: fileDialogs.openExport()
                 onToggleSelectionMode: win.toggleSelectionMode()
+                onExitSelectionRequested: win.exitSelectionMode()
             }
 
             BulkActionBar {

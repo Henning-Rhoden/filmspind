@@ -28,6 +28,7 @@ Rectangle {
     signal viewModeSelected(string mode)
     signal exportRequested()
     signal toggleSelectionMode()
+    signal exitSelectionRequested()
 
     objectName: "topBar"
     color: Theme.bgTopBar
@@ -170,6 +171,7 @@ Rectangle {
 
                     TextInput {
                         id: queryInput
+                        objectName: "searchInput"
                         anchors.fill: parent
                         Accessible.name: L10n.searchPlaceholder
                         Accessible.description: "Ctrl+F"
@@ -185,12 +187,15 @@ Rectangle {
                             debounce.stop()
                             topBar.searchCommitted(text, topBar.sortIndex)
                         }
-                        Keys.onEscapePressed: {
-                            if (text.length > 0) {
+                        Keys.onEscapePressed: event => {
+                            if (topBar.selectionMode) {
+                                topBar.exitSelectionRequested()
+                            } else if (text.length > 0) {
                                 topBar.clearSearch()
                             } else {
                                 topBar.blurSearch()
                             }
+                            event.accepted = true
                         }
                     }
                 }
@@ -464,6 +469,7 @@ Rectangle {
 
         // Mehrfachauswahl ein-/ausschalten
         AppButton {
+            objectName: "selectModeButton"
             Layout.preferredWidth: 36
             Layout.preferredHeight: 36
             iconName: "checkSquare"

@@ -130,6 +130,7 @@ Rectangle {
         spacing: 8
 
         Label {
+            objectName: "bulkCountLabel"
             Layout.fillWidth: true
             Layout.minimumWidth: 70
             elide: Text.ElideRight
@@ -141,6 +142,7 @@ Rectangle {
         }
 
         AppButton {
+            objectName: "bulkSelectAllButton"
             text: root.showLabels ? L10n.selectAllShort : ""
             iconName: "checkSquare"
             size: "sm"
@@ -150,6 +152,7 @@ Rectangle {
         }
 
         AppButton {
+            objectName: "bulkClearButton"
             text: root.showLabels ? L10n.clearSelectionShort : ""
             iconName: "close"
             size: "sm"
@@ -161,6 +164,7 @@ Rectangle {
 
         AppButton {
             id: rateBtn
+            objectName: "bulkRateButton"
             text: root.showLabels ? L10n.bulkRate : ""
             iconName: "star"
             size: "sm"
@@ -171,6 +175,7 @@ Rectangle {
 
         AppButton {
             id: watchedBtn
+            objectName: "bulkWatchedButton"
             text: root.showLabels ? L10n.watched : ""
             iconName: "check"
             size: "sm"
@@ -180,6 +185,7 @@ Rectangle {
         }
 
         AppButton {
+            objectName: "bulkTagButton"
             text: root.showLabels ? L10n.tag : ""
             iconName: "tag"
             size: "sm"
@@ -190,6 +196,7 @@ Rectangle {
 
         AppButton {
             id: playlistBtn
+            objectName: "bulkPlaylistButton"
             text: root.showLabels ? L10n.playlist : ""
             iconName: "playlist"
             size: "sm"
@@ -199,6 +206,7 @@ Rectangle {
         }
 
         AppButton {
+            objectName: "bulkRemoveButton"
             text: root.showLabels ? L10n.bulkRemove : ""
             iconName: "trash"
             size: "sm"
@@ -209,6 +217,7 @@ Rectangle {
         }
 
         AppButton {
+            objectName: "bulkExitButton"
             iconName: "close"
             size: "sm"
             variant: "ghost"
@@ -219,6 +228,7 @@ Rectangle {
 
     Menu {
         id: rateMenu
+        objectName: "bulkRateMenu"
         padding: 5
         width: 190
 
@@ -263,6 +273,7 @@ Rectangle {
 
     Menu {
         id: watchedMenu
+        objectName: "bulkWatchedMenu"
         padding: 5
         width: 230
 
@@ -287,6 +298,7 @@ Rectangle {
 
     Menu {
         id: playlistMenu
+        objectName: "bulkPlaylistMenu"
         padding: 5
         width: 240
 

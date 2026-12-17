@@ -216,6 +216,7 @@ Rectangle {
 
         // Auswahl-Checkbox (links oben)
         Rectangle {
+            objectName: "cardSelectionCheck"
             visible: card.selectionMode || card.selected
             anchors.top: parent.top
             anchors.left: parent.left

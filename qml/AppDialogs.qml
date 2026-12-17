@@ -335,6 +335,7 @@ Item {
 
     StudioModal {
         id: bulkTagDlg
+        objectName: "bulkTagDialog"
         property int videoCount: 0
         heading: L10n.bulkTag
         iconName: "tag"
@@ -355,6 +356,7 @@ Item {
 
         TextField {
             id: bulkTagField
+            objectName: "bulkTagField"
             Layout.fillWidth: true
             Layout.preferredHeight: 36
             font.pixelSize: 13
@@ -404,6 +406,7 @@ Item {
 
     StudioModal {
         id: bulkDeleteDlg
+        objectName: "bulkDeleteDialog"
         property int videoCount: 0
         preferredWidth: 460
         heading: L10n.t("Videos entfernen?", "Remove videos?")
