@@ -7,51 +7,141 @@
 <h1 align="center">Filmspind</h1>
 
 <p align="center">
-  <strong>Ein modernes, lokales Medienarchiv für heruntergeladene YouTube-Videos unter Linux.</strong><br>
-  Schnell, lokal, ohne API-Schlüssel – mit optionaler Download-Warteschlange über <code>yt-dlp</code>, entwickelt in C++23 und Qt 6 / QML.
-</p>
-
-<p align="center">
-  <code>Version 0.7.0</code> · <code>GNU GPL-3.0-or-later</code> · <code>C++23</code> · <code>Qt 6.8+</code> · <code>SQLite FTS5</code> · <code>Linux</code>
+  <strong>Lokales Medienarchiv für heruntergeladene Videos unter Linux.</strong><br>
+  Schnell, vollständig lokal und ohne API-Schlüssel – mit optionaler Download-Warteschlange über <code>yt-dlp</code>, entwickelt in C++23 und Qt 6 / QML.
 </p>
 
 <p align="center">
   <a href="https://github.com/rhodenhenning-commits/filmspind/actions/workflows/ci.yml"><img src="https://github.com/rhodenhenning-commits/filmspind/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  · <a href="https://github.com/rhodenhenning-commits/filmspind">GitHub-Repository</a>
-  · <a href="https://github.com/rhodenhenning-commits/filmspind/issues">Issues</a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.7.0-blue" alt="Version 0.7.0"></a>
+  <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-green" alt="Lizenz GPL-3.0-or-later"></a>
+  <img src="https://img.shields.io/badge/platform-Linux-lightgrey" alt="Plattform Linux">
+  <img src="https://img.shields.io/badge/Qt-6.8%2B-41cd52" alt="Qt 6.8+">
 </p>
 
-![Filmspind Hauptansicht mit Sidebar und 16:9-Kartenraster](docs/screenshot-main.png)
+<p align="center">
+  <a href="https://github.com/rhodenhenning-commits/filmspind">GitHub-Repository</a>
+  · <a href="https://github.com/rhodenhenning-commits/filmspind/issues">Issues</a>
+  · <a href="CONTRIBUTING.md">Mitwirken</a>
+  · <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+---
+
+## Inhalt
+
+- [Überblick](#überblick)
+- [Schnellstart](#schnellstart)
+- [Funktionen](#funktionen)
+- [Screenshots](#screenshots)
+- [Tastenkürzel](#tastenkürzel)
+- [Speicherpfade (XDG)](#speicherpfade-xdg)
+- [Voraussetzungen](#voraussetzungen)
+- [Entwicklung](#entwicklung)
+- [Projektstruktur](#projektstruktur)
+- [Autor und Lizenz](#autor-und-lizenz)
 
 ---
 
 ## Überblick
 
-Filmspind indexiert lokal gespeicherte Videodateien (z. B. aus `yt-dlp`) in einer kompakten SQLite-Datenbank mit Volltextsuche, flexiblen Filtern, farbigen Tags, lokalen Playlists, Bewertungen, Statistiken und gecachten Video-Thumbnails. Zusätzlich bietet Filmspind eine **optionale Hintergrund-Download-Warteschlange** für berechtigte YouTube-Einzelvideos über `yt-dlp` (inklusive Vorab-Duplikaterkennung und `yt-dlp`-Update-Button). Ohne gestarteten Download oder Update arbeitet die App vollständig offline; originale Videodateien werden beim Entfernen aus der Bibliothek niemals von der Festplatte gelöscht.
+Filmspind indexiert lokal gespeicherte Videodateien (z. B. aus `yt-dlp`) in einer kompakten SQLite-Datenbank mit Volltextsuche, flexiblen Filtern, farbigen Tags, lokalen Playlists, Bewertungen, Statistiken und gecachten Vorschaubildern. Zusätzlich gibt es eine **optionale Hintergrund-Warteschlange** für berechtigte YouTube-Einzelvideos über `yt-dlp`, inklusive Vorab-Duplikaterkennung und `yt-dlp`-Updater.
 
-### Highlights
+Ohne gestarteten Download oder Update arbeitet Filmspind vollständig offline. Originale Videodateien werden beim Entfernen aus der Bibliothek niemals von der Festplatte gelöscht.
 
-- **Durchgängige Oberfläche im dunklen Studio-Look** – Einheitlich gestaltete Dialoge, Kontextmenüs, Dropdowns und Scrollbars; **einklappbare Navigations-Sidebar** (`Ctrl+B`) mit Live-Zählern für *Alle Videos*, *Ungesehen*, *Top bewertet* und jede *Playlist*; umschaltbare **16:9-Kartenansicht** (mit **Dichteregler** `S` / `M` / `L`) und **Listenansicht** (dauerhaft gespeichert).
-- **UI-Sprache Deutsch / English** – Umschalter in den Einstellungen, Standard nach System-Locale, Persistenz über QSettings; alle Dialoge, Tooltips, Leerzustände, Fehlermeldungen und C++-Statusmeldungen folgen über `L10n` / `AppI18n`. Auch die Qt-Standarddialoge werden beim Sprachwechsel neu geladen.
-- **Echte Pagination & schnelles Modell** – Die Bibliothek lädt Treffer seitenweise nach (100 Einträge pro Seite); Seite und Gesamtzahl kommen aus einer Datenbankabfrage. Zusätzliche Indizes für Gesehen-Status und Bewertung unterstützen große Bibliotheken, und der Kopfzeilen-Zähler zeigt stets alle Treffer. Detailnavigation, Positionsanzeige und Playlist-Verschieben nutzen die Gesamtzahl aller Treffer; am geladenen Seitenrand lädt Filmspind beim Verschieben die nächste Seite nach. Ein Hash-Index hält Aktionen wie `indexOfVideo` schnell. Der Export berücksichtigt stets alle gefilterten Treffer, nicht nur die geladene Seite.
-- **Klare Datenbankfehler & schnelle Playlist-Reihenfolge** – Schreibende Aktionen melden unbekannte IDs als Fehler, statt Erfolg vorzutäuschen. Lesehelfer geben Datenbankfehler zurück, statt leere Listen, Farben oder Tags still anzuzeigen. Beim Verschieben in einer Playlist tauscht Filmspind im Normalfall nur zwei Positionen, statt alle Einträge neu zu schreiben.
-- **YouTube-Downloads & Warteschlange (`yt-dlp`)** – Optionaler Download-Dialog (`Ctrl+D`) für **einzelne YouTube-Videos** (`youtube.com` / `youtu.be`, `--no-playlist`, strenge `https://`-Prüfung, Aufruf ohne Shell mit `--`). Läuft sequenziell im Hintergrund weiter, während du normal durch dein Archiv stöberst – mit Live-Zähler in der Sidebar und klickbarer Fortschrittsanzeige in der Statusleiste. 5 Qualitäts-Presets (*Beste Qualität*, *1080p*, *720p*, *480p*, *MP4-kompatibel*), wählbarer Zielordner, optionale Ziel-Playlist, `.info.json`- & Thumbnail-Mitnahme und direkter Einzeldatei-Import. Ein Rechtsklick ins URL-Feld öffnet ein **Einfügen**-Menü für kopierte Links. Über der Warteschlange zeigt eine **Live-Fortschrittskarte** während eines laufenden Downloads Prozentwert, Status, Geschwindigkeit und einen animierten Balken. *(Nur für eigene, frei lizenzierte oder berechtigte Downloads gedacht.)*
-- **Hybrider `yt-dlp`-Updater** – Zeigt Version, Quelle, `ffmpeg`- und JS-Runtime-Status (`deno` / `node` / `quickjs`) in den Dialogen *Downloads* und *Einstellungen*. Ein Klick auf **Aktualisieren** führt bei beschreibbarem Binary `yt-dlp --update` aus; bei schreibgeschützten Installationen (z. B. Flatpak `/app/bin` oder System-Paketmanager) lädt Filmspind automatisch das neueste offizielle Release mit **SHA-256-Prüfung** nach `$XDG_DATA_HOME/Filmspind/bin/yt-dlp` (inkl. *Zurücksetzen*-Option).
-- **Vorab-Duplikaterkennung & zuverlässiger Import** – Rekursiver Ordner-Import (ohne Symlink-Schleifen) per Dialog oder Drag & Drop mit Batch-Commits, Fortschrittsanzeige und Abbruch. Metadaten (inkl. YouTube-`video_id` und `source_url`) stammen aus `yt-dlp`-`.info.json`-Dateien und `ffprobe`. Bereits vorhandene Videos werden **vor** dem Download anhand der Video-ID erkannt; identische lokale Dateien per SHA-256 (1-MiB-Streaming), verschobene Dateien automatisch nachgezogen (inkl. Schutz für abgezogene Wechselmedien).
-- **Schnellaktionen & aktiver Filterfluss** – 1-Klick-Gesehen-Toggle direkt auf Karte und Listen-Zeile, Klick auf Kanalname oder Tag-Pill zum sofortigen Filtern, **aktive Filter-Chips** auch bei geschlossenem Filter-Panel (behält beim Zurücksetzen die aktive Ansicht bzw. Playlist bei), dezente **Toast-Benachrichtigungen** sowie **Ordner-Import per Drag & Drop**. Beim erfolgreichen Start der Wiedergabe im System-Player wird das Video automatisch als gesehen markiert und aus *Ungesehen* entfernt.
-- **Mehrfachauswahl & Sammelaktionen** – Videos per `Ctrl`-/`Shift`-Klick oder über den Auswahlmodus (`Ctrl+Shift+A`) in Karten- und Listenansicht markieren. Die Sammelleiste zeigt die Anzahl, wählt alle Treffer aus (`Ctrl+A`) und erlaubt Bewerten, Gesehen-Status, Tag hinzufügen, Playlist-Zuordnung bzw. Entfernen sowie Löschen in einem Schritt. `Esc` beendet den Auswahlmodus – auch bei aktivem Suchfeld; Filter- und Suchwechsel heben die Auswahl sicher auf.
-- **Barrierefreie Tastaturbedienung** – Alle benutzerdefinierten Schaltflächen, Karten, Listen-Zeilen, Chips, Playlist-Aktionen und Dialog-Bedienelemente sind per `Tab` fokussierbar, mit `Enter`/`Leertaste` bedienbar und mit sichtbarem Fokusrahmen sowie `Accessible`-Metadaten für Screenreader ausgestattet. Playlist-Aktionen werden auch bei Tastaturfokus eingeblendet.
-- **Echte Video-Thumbnails mit XDG-Cache** – Liest `yt-dlp`-Sidecar-Bilder (`.webp`, `.jpg`, `.jpeg`, `.png`) oder extrahiert optional ein Vorschaubild über `ffmpeg`, skaliert asynchron auf maximal 480×270 JPEG und speichert atomar im Cache. Cache-Größe lässt sich in den **Einstellungen** (`Ctrl+,`) einsehen und mit einem Klick leeren.
-- **Blitzschnelle Suche & Filter** – SQLite-FTS5-Volltextsuche (diakritik-insensitiv, Prefix, `#tag`-Syntax) mit Debounce und `Esc`-Reset sowie ein animiertes Filter-Panel mit Zähler-Badge (Kanal, Tags mit UND/ODER, Dauer, Auflösung, Gesehen-Status, Bewertung inkl. *Unbewertet*, Importdatum). Sidebar-Ansichten und Filter-Panel nutzen denselben Filterzustand: Ein Klick auf eine Sidebar-Ansicht setzt widersprechende Status- oder Bewertungsfilter zurück; umgekehrt hebt eine manuelle Auswahl im Filter-Panel eine widersprechende Sidebar-Ansicht auf.
-- **Tags & Playlists** – Unicode-/Umlaut-normalisierte Tags mit globaler Verwaltung (Umbenennen inkl. Zusammenführen, Löschen, freie Farbwahl) sowie 6 Farbvorlagen und Autocomplete im Detaildialog; Kanalnamen-Vorschläge direkt nach dem Import; lokale, sortierbare Playlists mit Live-Videozähler.
-- **Detailansicht, Statistiken & Dialoge** – 16:9-Vorschaubanner mit **Vor-/Zurück-Navigation** (`‹`/`›`, `←`/`→`), **Playlist-Auswahlmenü**, klickbarem Kanalnamen, 5-Sterne-Bewertung, Gesehen-Status, Metadaten-Kacheln, Pfad kopieren, im Dateimanager öffnen, optionalem **Quell-Link im Browser** und Start im System-Player. Dazu Statistik-Dialog (KPI-Karten, Top-Kanäle, klickbare Tag-Wolke, 12-Monats-Zeitreihe), **Einstellungen** (`Ctrl+,`) und **Tastenkürzel-Übersicht** (`F1`).
-- **Atomarer Export** – Exportiert die aktuell gefilterte Ansicht sicher per `QSaveFile` als **M3U**, **M3U8**, **JSON** oder **CSV** (RFC 4180 mit Formel-Injection-Schutz).
+> **Hinweis:** Die Oberfläche ist in den Einstellungen auf Deutsch oder Englisch umschaltbar. Standard ist die Systemsprache. Alle Dialoge, Tooltips, Leerzustände, Fehlermeldungen und C++-Statusmeldungen folgen dieser Einstellung über `L10n` und `AppI18n`; auch die Qt-Standarddialoge werden beim Sprachwechsel neu geladen.
+
+---
+
+## Schnellstart
+
+1. [Voraussetzungen](#voraussetzungen) prüfen: Linux, Qt 6.8+ und `ffprobe` aus `ffmpeg`.
+2. Repository klonen und Release-Build starten:
+
+   ```sh
+   git clone https://github.com/rhodenhenning-commits/filmspind.git
+   cd filmspind
+   cmake --preset release
+   cmake --build --preset release
+   ./build-release/filmspind
+   ```
+
+3. Video-Ordner per Dialog (`Ctrl+I`) oder Drag & Drop importieren.
+4. Optional: `yt-dlp` im Download-Dialog (`Ctrl+D`) installieren oder aktualisieren und Einzelvideos herunterladen.
+
+Weitere Build-, Test- und Paketierungsbefehle stehen im Abschnitt [Entwicklung](#entwicklung).
+
+---
+
+## Funktionen
+
+### Bibliothek & Import
+
+- **Rekursiver Ordner-Import:** per Dialog oder Drag & Drop, mit Batch-Commits, Fortschrittsanzeige und Abbruch. Symlink-Schleifen werden vermieden.
+- **Metadaten:** stammen aus `yt-dlp`-`.info.json`-Sidecars und `ffprobe`, inklusive YouTube-`video_id` und `source_url`.
+- **Duplikaterkennung:** vorhandene Videos werden vor dem Download anhand der Video-ID erkannt; identische lokale Dateien per SHA-256 (1-MiB-Streaming).
+- **Verschieben & Wechselmedien:** verschobene Dateien werden automatisch nachgezogen; abgezogene Wechselmedien sind abgesichert.
+- **Originale bleiben erhalten:** Entfernen aus der Bibliothek löscht keine Videodatei von der Festplatte.
+
+### Suche, Filter & Ansicht
+
+- **Volltextsuche:** SQLite FTS5, diakritik-insensitiv, Prefix-Suche und `#tag`-Syntax, mit Debounce und `Esc`-Reset.
+- **Filter-Panel:** animiert mit Zähler-Badge für Kanal, Tags (UND/ODER), Dauer, Auflösung, Gesehen-Status, Bewertung inkl. *Unbewertet* und Importdatum.
+- **Aktive Filter-Chips:** bleiben auch bei eingeklapptem Filter-Panel sichtbar. Beim Zurücksetzen bleibt die aktive Ansicht bzw. Playlist erhalten.
+- **Synchroner Filterzustand:** Sidebar-Ansichten und Filter-Panel teilen einen Zustand. Eine Sidebar-Ansicht setzt widersprechende Status- oder Bewertungsfilter zurück; umgekehrt hebt ein manueller Filter eine widersprechende Sidebar-Ansicht auf.
+- **Ansichten:** 16:9-Kartenraster mit Dichteregler `S` / `M` / `L` und Listenansicht (`Ctrl+G` / `Ctrl+L`), dauerhaft gespeichert.
+- **Sidebar & Design:** einklappbare Sidebar (`Ctrl+B`) mit Live-Zählern für *Alle Videos*, *Ungesehen*, *Top bewertet* und jede Playlist; dunkler Studio-Look mit einheitlichen Dialogen, Menüs, Dropdowns, Scrollbars und dezenten Toasts.
+- **Schnellaktionen:** Gesehen-Status direkt auf Karte und Listen-Zeile umschalten, Kanalname oder Tag-Pill anklicken und sofort filtern. Nach erfolgreichem Start im System-Player wird das Video automatisch als gesehen markiert und aus *Ungesehen* entfernt.
+
+### Tags, Playlists & Mehrfachauswahl
+
+- **Tags:** Unicode-/NFC-normalisiert, mit globaler Verwaltung (Umbenennen inkl. Zusammenführen, Löschen, Farbwahl), 6 Farbvorlagen und Autocomplete im Detaildialog.
+- **Kanalvorschläge:** direkt nach dem Import.
+- **Playlists:** lokal, sortierbar und mit Live-Videozählern.
+- **Mehrfachauswahl:** Videos per `Ctrl`-/`Shift`-Klick oder Auswahlmodus (`Ctrl+Shift+A`) in Karten- und Listenansicht markieren.
+- **Sammelleiste:** zeigt die Anzahl, wählt alle Treffer aus (`Ctrl+A`) und erlaubt Bewerten, Gesehen-Status, Tag hinzufügen, Playlist-Zuordnung bzw. Entfernen sowie Löschen in einem Schritt.
+- **Sicheres Beenden:** `Esc` beendet den Auswahlmodus – auch bei aktivem Suchfeld. Filter- und Suchwechsel leeren die Auswahl.
+
+### Wiedergabe, Statistiken & Export
+
+- **Detaildialog:** 16:9-Vorschaubanner mit Vor-/Zurück-Navigation (`‹`/`›`, `←`/`→`), Playlist-Auswahlmenü, klickbarem Kanalnamen, 5-Sterne-Bewertung, Gesehen-Status, Metadaten-Kacheln, Pfad kopieren, im Dateimanager öffnen, optionalem Quell-Link im Browser und Wiedergabe im System-Player.
+- **Vorschaubilder:** liest `yt-dlp`-Sidecar-Bilder (`.webp`, `.jpg`, `.jpeg`, `.png`) oder extrahiert optional ein Bild per `ffmpeg`; skaliert asynchron auf maximal 480×270 JPEG und speichert atomar im XDG-Cache. Cache-Größe in den Einstellungen (`Ctrl+,`) einsehbar und mit einem Klick leerbar.
+- **Statistiken:** KPI-Karten, Top-Kanäle, klickbare Tag-Wolke und 12-Monats-Zeitreihe (QtCharts).
+- **Atomarer Export:** per `QSaveFile` als M3U, M3U8, JSON oder CSV (RFC 4180 mit Formel-Injection-Schutz). Exportiert wird stets die gesamte gefilterte Ansicht, nicht nur die geladene Seite.
+- **Hilfen:** Einstellungen (`Ctrl+,`) und Tastenkürzel-Übersicht (`F1`).
+
+### Downloads & yt-dlp
+
+- **Einzelvideo-Downloads:** Dialog `Ctrl+D` für `youtube.com` / `youtu.be` mit `--no-playlist`, strenger `https://`-Prüfung und Aufruf ohne Shell (`--` als URL-Grenze). Rechtsklick ins URL-Feld öffnet ein Menü zum Einfügen kopierter Links.
+- **Warteschlange:** läuft sequenziell im Hintergrund, mit Live-Zähler in der Sidebar und klickbarer Fortschrittsanzeige in der Statusleiste. Die Live-Fortschrittskarte zeigt Prozentwert, Status, Geschwindigkeit und einen animierten Balken.
+- **Optionen:** 5 Qualitäts-Presets (*Beste Qualität*, *1080p*, *720p*, *480p*, *MP4-kompatibel*), wählbarer Zielordner, optionale Ziel-Playlist, `.info.json`- und Thumbnail-Mitnahme sowie direkter Einzeldatei-Import.
+- **Hybrider Updater:** zeigt Version, Quelle, `ffmpeg`- und JS-Runtime-Status (`deno` / `node` / `quickjs`) in *Downloads* und *Einstellungen*. Bei beschreibbarem Binary führt **Aktualisieren** `yt-dlp --update` aus; bei schreibgeschützten Installationen (z. B. Flatpak `/app/bin` oder System-Paketmanager) wird das neueste offizielle Release mit SHA-256-Prüfung nach `$XDG_DATA_HOME/Filmspind/bin/yt-dlp` geladen (inkl. Zurücksetzen).
+- **Nur berechtigte Inhalte:** vorgesehen für eigene, frei lizenzierte oder anderweitig berechtigte Downloads.
+- **Datenschutz:** ohne gestarteten Download oder Update erfolgen keine Netzwerkzugriffe.
+
+### Sprachen & Barrierefreiheit
+
+- **Deutsch / English:** Umschalter in den Einstellungen, Standard nach System-Locale, Persistenz über QSettings. Alle Dialoge, Tooltips, Leerzustände, Fehlermeldungen und C++-Statusmeldungen folgen über `L10n` / `AppI18n`; Qt-Standarddialoge werden beim Sprachwechsel neu geladen.
+- **Tastaturbedienung:** Alle benutzerdefinierten Schaltflächen, Karten, Listen-Zeilen, Chips, Playlist-Aktionen und Dialog-Bedienelemente sind per `Tab` fokussierbar, mit `Enter`/`Leertaste` bedienbar und mit sichtbarem Fokusrahmen ausgestattet. Playlist-Aktionen werden auch bei Tastaturfokus eingeblendet.
+- **Screenreader:** Bedienelemente liefern `Accessible`-Metadaten; Karten und Listen-Zeilen melden im Auswahlmodus `checkable` und `checked`.
+
+<details>
+<summary><strong>Technische Details</strong></summary>
+
+- **Pagination & Modell:** Die Bibliothek lädt 100 Treffer pro Seite. Seite und Gesamtzahl kommen aus einer Datenbankabfrage; der Kopfzeilen-Zähler zeigt stets alle Treffer. Zusätzliche Indizes für Gesehen-Status und Bewertung unterstützen große Bibliotheken. Detailnavigation, Positionsanzeige und Playlist-Verschieben nutzen die Gesamtzahl aller Treffer; am geladenen Seitenrand wird die nächste Seite nachgeladen. Ein Hash-Index hält Aktionen wie `indexOfVideo` schnell.
+- **Datenbankfehler:** Schreibende Aktionen melden unbekannte IDs als Fehler, statt Erfolg vorzutäuschen. Lesehelfer geben Datenbankfehler zurück, statt leere Listen, Farben oder Tags still anzuzeigen.
+- **Playlist-Reihenfolge:** Beim Verschieben tauscht Filmspind im Normalfall nur zwei Positionen, statt alle Einträge neu zu schreiben.
+- **Export:** Berücksichtigt stets alle gefilterten Treffer, nicht nur die geladene Seite.
+
+</details>
 
 ---
 
 ## Screenshots
 
 > **Hinweis:** Die Screenshots zeigen Filmspind 0.6.0 mit einer Demo-Bibliothek aus fiktiven Einträgen.
+
+![Filmspind Hauptansicht mit Sidebar und 16:9-Kartenraster](docs/screenshot-main.png)
 
 | Listenansicht | Video-Detaildialog |
 | :---: | :---: |
@@ -84,8 +174,8 @@ Filmspind indexiert lokal gespeicherte Videodateien (z. B. aus `yt-dlp`) in eine
 | `Esc` | Suchfeld leeren, Filterleiste schließen oder Auswahlmodus beenden (auch bei aktivem Suchfeld) |
 | `Pfeiltasten` | Navigation im Raster, in der Liste oder im Detaildialog (`←`/`→`) |
 | `Tab` | Fokus zum nächsten Bedienelement bewegen |
-| `Enter` / `Space` | Video in der Detailansicht öffnen oder im Auswahlmodus markieren |
-| `Strg` / `Shift` + Klick | Video auswählen bzw. Bereich markieren |
+| `Enter` / `Leertaste` | Video in der Detailansicht öffnen oder im Auswahlmodus markieren |
+| `Ctrl` / `Shift` + Klick | Video auswählen bzw. Bereich markieren |
 | `Ctrl+Q` | Anwendung beenden |
 
 ---
@@ -107,13 +197,15 @@ Filmspind folgt der XDG-Base-Directory-Spezifikation und verändert keine besteh
 ## Voraussetzungen
 
 ### Laufzeit
+
 - Linux (Wayland oder X11)
 - Qt 6.8+ (`Core`, `Gui`, `Network`, `Widgets`, `Charts`, `Quick`, `QuickControls2`, `QuickDialogs2`, `Qml`, `Sql`, `Svg` für Icons, optional `ImageFormats` für `.webp`-Thumbnails)
 - `ffprobe` (aus `ffmpeg`) für den Video-Import
-- Optional für Thumbnails & 1080p+-Merges: `ffmpeg`
-- Optional für den integrierten Downloader: `yt-dlp` (samt `python3 >= 3.11` für das offizielle Zipimport-Binary; alternativ direkt in der App per *yt-dlp laden* installierbar) sowie eine JavaScript-Runtime für vollständige YouTube-Formatunterstützung (`deno` empfohlen, alternativ `node` oder `quickjs`)
+- Optional für Thumbnails und 1080p+-Merges: `ffmpeg`
+- Optional für den integrierten Downloader: `yt-dlp` (samt `python3 >= 3.11` für das offizielle Zipimport-Binary; alternativ direkt in der App installierbar) sowie eine JavaScript-Runtime für vollständige YouTube-Formatunterstützung (`deno` empfohlen, alternativ `node` oder `quickjs`)
 
 ### Build
+
 - C++23-Compiler (GCC 14+ oder Clang 17+)
 - CMake 3.28+ und Ninja
 - Optional für Tests: Catch2 v3, `Qt6::Test` und `Qt6::QuickTest`
@@ -121,7 +213,7 @@ Filmspind folgt der XDG-Base-Directory-Spezifikation und verändert keine besteh
 
 ---
 
-## Bauen & Testen
+## Entwicklung
 
 ### Repository klonen
 
@@ -130,10 +222,9 @@ git clone https://github.com/rhodenhenning-commits/filmspind.git
 cd filmspind
 ```
 
-### Mit CMake-Presets (empfohlen)
+### Release-Build & Start
 
 ```sh
-# Release-Build (Tests sind im Preset bereits deaktiviert)
 cmake --preset release
 cmake --build --preset release
 
@@ -141,7 +232,7 @@ cmake --build --preset release
 ./build-release/filmspind
 ```
 
-### Debug-Build, Tests & Linting
+### Tests & Linting
 
 ```sh
 cmake --preset ci
@@ -150,9 +241,14 @@ cmake --build --preset ci --target filmspind_core_qmllint
 ctest --preset ci --output-on-failure --no-tests=error
 ```
 
+<details>
+<summary><strong>Compiler- und Hardening-Flags</strong></summary>
+
 Alle Targets werden mit `-Wall -Wextra -Wpedantic` gebaut. Release-Builds aktivieren zusätzlich Compiler-Hardening (`-fstack-protector-strong`, `-fstack-clash-protection`, `-ftrivial-auto-var-init=zero`, `_FORTIFY_SOURCE=3`).
 
-### Systemweite Installation
+</details>
+
+### Installation
 
 ```sh
 cmake --install build-release --prefix /usr/local
@@ -160,26 +256,30 @@ cmake --install build-release --prefix /usr/local
 
 Installiert werden die ausführbare Datei `filmspind`, der `.desktop`-Starter, die AppStream-Metadaten (`metainfo.xml`) sowie die SVG- und PNG-Icons.
 
----
+### Paketierung
 
-## Paketierung
+#### Flatpak
 
-### Flatpak
-
-Das Manifest unter `packaging/io.github.filmspind.Filmspind.yml` baut auf `org.kde.Platform` / `org.kde.Sdk` **6.11** (inklusive Python 3, `ffprobe` und `ffmpeg`), aktiviert `--share=network` (ausschließlich für nutzergestartete Downloads und `yt-dlp`-Updates) und bündelt gepinnte, SHA-256-geprüfte Releases von **`yt-dlp` (`2026.12.12`)** und **`deno` (`v2.9.9`)** unter `/app/bin`. Spätere `yt-dlp`-Aktualisierungen lassen sich direkt per Update-Button in das beschreibbare Nutzer-Datenverzeichnis laden.
+Das Manifest unter `packaging/io.github.filmspind.Filmspind.yml` baut auf `org.kde.Platform` / `org.kde.Sdk` **6.11** (inklusive Python 3, `ffprobe` und `ffmpeg`), aktiviert `--share=network` (ausschließlich für nutzergestartete Downloads und `yt-dlp`-Updates) und bündelt gepinnte, SHA-256-geprüfte Releases von `yt-dlp` (`2026.12.12`) und `deno` (`v2.9.9`) unter `/app/bin`. Spätere `yt-dlp`-Aktualisierungen lassen sich direkt per Update-Button in das beschreibbare Nutzer-Datenverzeichnis laden.
 
 ```sh
 flatpak-builder --user --install --force-clean build-flatpak packaging/io.github.filmspind.Filmspind.yml
 flatpak run io.github.filmspind.Filmspind
 ```
 
-### AppImage
+#### AppImage
 
 ```sh
 ./packaging/appimage.sh
 ```
 
-Erfordert `cmake`, `ninja`, `linuxdeploy` und `linuxdeploy-plugin-qt` im `PATH`. Mit `BUNDLE_FFPROBE=0` wird `ffprobe` nicht mit in das AppImage eingebettet; mit `BUNDLE_YTDLP=1` wird zusätzlich das im `PATH` gefundene `yt-dlp` nach `usr/bin/yt-dlp` kopiert (dabei wird geprüft, dass es sich um ein eigenständiges Zipapp- oder ELF-Binary und kein Distro-Wrapper-Skript handelt). Temporäre Verzeichnisse (`build-appimage`, `AppDir`) werden am Ende automatisch entfernt (abschaltbar mit `CLEAN_BUILD=0`).
+Erfordert `cmake`, `ninja`, `linuxdeploy` und `linuxdeploy-plugin-qt` im `PATH`. Mit `BUNDLE_FFPROBE=0` wird `ffprobe` nicht mit in das AppImage eingebettet; mit `BUNDLE_YTDLP=1` wird zusätzlich das im `PATH` gefundene `yt-dlp` nach `usr/bin/yt-dlp` kopiert (geprüft als eigenständiges Zipapp- oder ELF-Binary, kein Distro-Wrapper-Skript). Temporäre Verzeichnisse (`build-appimage`, `AppDir`) werden am Ende automatisch entfernt (abschaltbar mit `CLEAN_BUILD=0`).
+
+### Beitragen
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) – Beitragsrichtlinien und Entwicklungskonventionen
+- [SECURITY.md](SECURITY.md) – Sicherheitsmeldungen
+- [CHANGELOG.md](CHANGELOG.md) – Versionshistorie
 
 ---
 
@@ -213,7 +313,7 @@ filmspind/
 
 ---
 
-## Autor & Lizenz
+## Autor und Lizenz
 
 - **Autor & Entwickler:** Henning Rhoden (Henne)
 - **GitHub:** [rhodenhenning-commits/filmspind](https://github.com/rhodenhenning-commits/filmspind)
