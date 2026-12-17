@@ -8,6 +8,7 @@
 namespace AppI18n {
 
 void setLanguage(const QString& language); // "de" | "en"
+void installQtTranslations();
 [[nodiscard]] QString language();
 [[nodiscard]] bool isGerman();
 

@@ -64,6 +64,12 @@
     <category>Video</category>
   </categories>
   <releases>
+    <release version="0.6.4" date="2026-12-17">
+      <description>
+        <p>Bug fix release: detail navigation, position display, and playlist reordering now use the total match count, and moving an item at the loaded page edge loads the next page first. Qt standard translations are loaded for Qt Quick Controls and Dialogs and reload immediately when the UI language changes. Database writes report unknown IDs as errors, read helpers propagate SQL errors instead of returning empty results, and playlist reordering swaps only two positions in the normal case.</p>
+        <p xml:lang="de">Fehlerbehebungsrelease: Detailnavigation, Positionsanzeige und Playlist-Verschieben nutzen jetzt die Gesamtzahl aller Treffer; am geladenen Seitenrand lädt Filmspind vor dem Verschieben die nächste Seite nach. Qt-Standardübersetzungen werden für Qt Quick Controls und Dialoge geladen und beim Sprachwechsel sofort neu gesetzt. Datenbank-Schreibaktionen melden unbekannte IDs als Fehler, Lesehelfer geben SQL-Fehler zurück statt leerer Ergebnisse, und das Verschieben in Playlists tauscht im Normalfall nur zwei Positionen.</p>
+      </description>
+    </release>
     <release version="0.6.3" date="2026-12-17">
       <description>
         <p>Maintenance and optimization release: filter state now lives in one place so sidebar views and filter choices cannot diverge, the header counter shows all matching videos instead of only loaded pages, page queries return the total match count in one database round trip, and schema v3 adds indexes for watched status and rating. Pagination and deletion flows use the combined count, with QML and database tests covering the new behavior.</p>

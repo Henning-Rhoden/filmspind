@@ -5,7 +5,6 @@
 #include <QApplication>
 #include <QDebug>
 #include <QIcon>
-#include <QLibraryInfo>
 #include <QLocale>
 #include <QMessageBox>
 #include <QMetaMethod>
@@ -17,26 +16,7 @@
 #include <QScreen>
 #include <QSettings>
 #include <QTimer>
-#include <QTranslator>
 #include <algorithm>
-#include <memory>
-#include <vector>
-
-namespace {
-
-void installTranslations(QApplication& app, std::vector<std::unique_ptr<QTranslator>>& storage) {
-    const QString path = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
-    const QLocale appLocale(AppI18n::isGerman() ? QLocale::German : QLocale::English);
-    for (const char* catalog : {"qtbase", "qtdeclarative"}) {
-        auto translator = std::make_unique<QTranslator>();
-        if (translator->load(appLocale, QLatin1StringView(catalog), "_", path)) {
-            app.installTranslator(translator.get());
-            storage.push_back(std::move(translator));
-        }
-    }
-}
-
-} // namespace
 
 int main(int argc, char* argv[]) {
     QQuickStyle::setStyle(QStringLiteral("Material"));
@@ -68,8 +48,7 @@ int main(int argc, char* argv[]) {
     }
     AppI18n::setLanguage(savedLang);
 
-    std::vector<std::unique_ptr<QTranslator>> translators;
-    installTranslations(app, translators);
+    AppI18n::installQtTranslations();
 
     const bool smokeTest = app.arguments().contains(QStringLiteral("--smoke-test"));
 

@@ -542,6 +542,22 @@ TEST_CASE("Library pagination: Seite wird nach Löschen und Playlist-Entfernung 
     CHECK(idsAfterRemove.size() == 100);
     CHECK_FALSE(idsAfterRemove.contains(removedId));
 
+    // Verschieben am geladenen Seitenrand lädt die nächste Seite nach
+    const qint64 boundaryId = lib.get(99).value("id").toLongLong();
+    REQUIRE(lib.move(playlistId, boundaryId, 1));
+    CHECK(lib.rowCount() == 103);
+    CHECK(lib.matchedCount() == 103);
+    CHECK_FALSE(lib.hasMore());
+    CHECK(lib.get(100).value("id").toLongLong() == boundaryId);
+
+    // Unbekannte IDs ändern nichts und melden einen Fehler
+    const int rowsBefore = lib.rowCount();
+    CHECK_FALSE(lib.removeFromPlaylist(playlistId, 999999));
+    CHECK_FALSE(lib.rate(999999, 3));
+    CHECK_FALSE(lib.setWatched(999999, true));
+    CHECK_FALSE(lib.deleteVideo(999999));
+    CHECK(lib.rowCount() == rowsBefore);
+
     lib.loadMore();
     CHECK(lib.rowCount() == 103);
     CHECK(lib.matchedCount() == 103);

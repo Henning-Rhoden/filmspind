@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <code>Version 0.6.3</code> · <code>GNU GPL-3.0-or-later</code> · <code>C++23</code> · <code>Qt 6.8+</code> · <code>SQLite FTS5</code> · <code>Linux</code>
+  <code>Version 0.6.4</code> · <code>GNU GPL-3.0-or-later</code> · <code>C++23</code> · <code>Qt 6.8+</code> · <code>SQLite FTS5</code> · <code>Linux</code>
 </p>
 
 <p align="center">
@@ -32,8 +32,9 @@ Filmspind indexiert lokal gespeicherte Videodateien (z. B. aus `yt-dlp`) in eine
 ### Highlights
 
 - **Durchgängige Oberfläche im dunklen Studio-Look** – Einheitlich gestaltete Dialoge, Kontextmenüs, Dropdowns und Scrollbars; **einklappbare Navigations-Sidebar** (`Ctrl+B`) mit Live-Zählern für *Alle Videos*, *Ungesehen*, *Top bewertet* und jede *Playlist*; umschaltbare **16:9-Kartenansicht** (mit **Dichteregler** `S` / `M` / `L`) und **Listenansicht** (dauerhaft gespeichert).
-- **UI-Sprache Deutsch / English** – Umschalter in den Einstellungen, Standard nach System-Locale, Persistenz über QSettings; alle Dialoge, Tooltips, Leerzustände, Fehlermeldungen und C++-Statusmeldungen folgen über `L10n` / `AppI18n`.
-- **Echte Pagination & schnelles Modell** – Die Bibliothek lädt Treffer seitenweise nach (100 Einträge pro Seite); Seite und Gesamtzahl kommen aus einer Datenbankabfrage. Zusätzliche Indizes für Gesehen-Status und Bewertung unterstützen große Bibliotheken, und der Kopfzeilen-Zähler zeigt stets alle Treffer. Ein Hash-Index hält Aktionen wie `indexOfVideo` schnell. Der Export berücksichtigt stets alle gefilterten Treffer, nicht nur die geladene Seite.
+- **UI-Sprache Deutsch / English** – Umschalter in den Einstellungen, Standard nach System-Locale, Persistenz über QSettings; alle Dialoge, Tooltips, Leerzustände, Fehlermeldungen und C++-Statusmeldungen folgen über `L10n` / `AppI18n`. Auch die Qt-Standarddialoge werden beim Sprachwechsel neu geladen.
+- **Echte Pagination & schnelles Modell** – Die Bibliothek lädt Treffer seitenweise nach (100 Einträge pro Seite); Seite und Gesamtzahl kommen aus einer Datenbankabfrage. Zusätzliche Indizes für Gesehen-Status und Bewertung unterstützen große Bibliotheken, und der Kopfzeilen-Zähler zeigt stets alle Treffer. Detailnavigation, Positionsanzeige und Playlist-Verschieben nutzen die Gesamtzahl aller Treffer; am geladenen Seitenrand lädt Filmspind beim Verschieben die nächste Seite nach. Ein Hash-Index hält Aktionen wie `indexOfVideo` schnell. Der Export berücksichtigt stets alle gefilterten Treffer, nicht nur die geladene Seite.
+- **Klare Datenbankfehler & schnelle Playlist-Reihenfolge** – Schreibende Aktionen melden unbekannte IDs als Fehler, statt Erfolg vorzutäuschen. Lesehelfer geben Datenbankfehler zurück, statt leere Listen, Farben oder Tags still anzuzeigen. Beim Verschieben in einer Playlist tauscht Filmspind im Normalfall nur zwei Positionen, statt alle Einträge neu zu schreiben.
 - **YouTube-Downloads & Warteschlange (`yt-dlp`)** – Optionaler Download-Dialog (`Ctrl+D`) für **einzelne YouTube-Videos** (`youtube.com` / `youtu.be`, `--no-playlist`, strenge `https://`-Prüfung, Aufruf ohne Shell mit `--`). Läuft sequenziell im Hintergrund weiter, während du normal durch dein Archiv stöberst – mit Live-Zähler in der Sidebar und klickbarer Fortschrittsanzeige in der Statusleiste. 5 Qualitäts-Presets (*Beste Qualität*, *1080p*, *720p*, *480p*, *MP4-kompatibel*), wählbarer Zielordner, optionale Ziel-Playlist, `.info.json`- & Thumbnail-Mitnahme und direkter Einzeldatei-Import. Ein Rechtsklick ins URL-Feld öffnet ein **Einfügen**-Menü für kopierte Links. Über der Warteschlange zeigt eine **Live-Fortschrittskarte** während eines laufenden Downloads Prozentwert, Status, Geschwindigkeit und einen animierten Balken. *(Nur für eigene, frei lizenzierte oder berechtigte Downloads gedacht.)*
 - **Hybrider `yt-dlp`-Updater** – Zeigt Version, Quelle, `ffmpeg`- und JS-Runtime-Status (`deno` / `node` / `quickjs`) in den Dialogen *Downloads* und *Einstellungen*. Ein Klick auf **Aktualisieren** führt bei beschreibbarem Binary `yt-dlp --update` aus; bei schreibgeschützten Installationen (z. B. Flatpak `/app/bin` oder System-Paketmanager) lädt Filmspind automatisch das neueste offizielle Release mit **SHA-256-Prüfung** nach `$XDG_DATA_HOME/Filmspind/bin/yt-dlp` (inkl. *Zurücksetzen*-Option).
 - **Vorab-Duplikaterkennung & zuverlässiger Import** – Rekursiver Ordner-Import (ohne Symlink-Schleifen) per Dialog oder Drag & Drop mit Batch-Commits, Fortschrittsanzeige und Abbruch. Metadaten (inkl. YouTube-`video_id` und `source_url`) stammen aus `yt-dlp`-`.info.json`-Dateien und `ffprobe`. Bereits vorhandene Videos werden **vor** dem Download anhand der Video-ID erkannt; identische lokale Dateien per SHA-256 (1-MiB-Streaming), verschobene Dateien automatisch nachgezogen (inkl. Schutz für abgezogene Wechselmedien).
@@ -187,7 +188,7 @@ filmspind/
 │   ├── media.{hpp,cpp}      # SHA-256, ffprobe, yt-dlp .info.json und FTS-Query
 │   ├── export.cpp           # M3U/M3U8, JSON und CSV (mit Formel-Injection-Schutz)
 │   ├── database.{hpp,cpp}   # SQLite-Zugriff, FTS5 und Abfragen
-│   ├── database_schema.cpp  # Schema-Prüfung und Migration (v0→v1→v2)
+│   ├── database_schema.cpp  # Schema-Prüfung und Migration (v0→v1→v2→v3)
 │   ├── importer.{hpp,cpp}   # Asynchroner Ordner-Importer (std::jthread, Batching)
 │   ├── thumbnails.{hpp,cpp} # Asynchroner XDG-Thumbnail-Cache (Sidecar / ffmpeg)
 │   ├── library.{hpp,cpp}    # QAbstractListModel (QML_ELEMENT) und Anwendungs-Facade

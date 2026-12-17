@@ -67,8 +67,8 @@ class Library : public QAbstractListModel {
 
     [[nodiscard]] std::expected<void, QString> open(const QString& dbPath = {}, const QString& cacheDir = {});
     [[nodiscard]] bool isOpen() const { return m_db.isOpen(); }
-    [[nodiscard]] QString titleForVideoId(const QString& videoId) const;
-    [[nodiscard]] QHash<QString, QString> knownHashes() const;
+    [[nodiscard]] QString titleForVideoId(const QString& videoId);
+    [[nodiscard]] QHash<QString, QString> knownHashes();
     [[nodiscard]] SingleImportResult importProbedMedia(const Media& media, qint64 playlistId = 0,
                                                        bool oldPathMissing = false);
 

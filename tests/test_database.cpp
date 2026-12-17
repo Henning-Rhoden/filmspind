@@ -74,8 +74,9 @@ TEST_CASE("Database migriert v0-Schema inklusive Umlaut-Tags und Playlist-Konfli
 
     // Farbe wurde migriert & normalisiert, ungültige verworfen
     const auto colors = db.loadColors();
-    REQUIRE(colors.value(normalizeKey("über")) == "#3fb950");
-    REQUIRE_FALSE(colors.contains("kaputt"));
+    REQUIRE(colors.has_value());
+    REQUIRE(colors->value(normalizeKey("über")) == "#3fb950");
+    REQUIRE_FALSE(colors->contains("kaputt"));
 
     // Playlist Case-Konflikt aufgelöst
     auto lists = db.list("playlists");
@@ -180,6 +181,8 @@ TEST_CASE("Database Suche, Umlaut-Tags, Filter und FTS5-Integrität") {
     REQUIRE(db.setRating(2, 99).has_value()); // wird auf 5 geclampt
     REQUIRE(db.videoById(2)->value("rating").toInt() == 5);
     REQUIRE(db.setWatched(1, true).has_value());
+    REQUIRE_FALSE(db.setRating(999999, 3).has_value());
+    REQUIRE_FALSE(db.setWatched(999999, true).has_value());
 
     VideoFilter unrated;
     unrated.rating = -1;
@@ -205,11 +208,15 @@ TEST_CASE("Database Suche, Umlaut-Tags, Filter und FTS5-Integrität") {
     auto mergedTags = db.list("tags");
     REQUIRE(mergedTags->size() == 1);
     REQUIRE(mergedTags->at(0).toMap().value("n").toInt() == 2);
-    REQUIRE(db.loadColors().value("c++") == "#3fb950");
+    const auto loadedColors = db.loadColors();
+    REQUIRE(loadedColors.has_value());
+    REQUIRE(loadedColors->value("c++") == "#3fb950");
 
     REQUIRE(db.deleteTag("c++").has_value());
     REQUIRE(db.list("tags")->isEmpty());
-    REQUIRE(db.loadColors().isEmpty());
+    const auto emptyColors = db.loadColors();
+    REQUIRE(emptyColors.has_value());
+    REQUIRE(emptyColors->isEmpty());
 
     // tagChannel lehnt nur Kommas ab
     REQUIRE_FALSE(db.tagChannel(",,,").has_value());
@@ -219,6 +226,7 @@ TEST_CASE("Database Suche, Umlaut-Tags, Filter und FTS5-Integrität") {
 
     // Video löschen + FTS5-Integritätsprüfung
     REQUIRE(db.deleteVideo(1).has_value());
+    REQUIRE_FALSE(db.deleteVideo(1).has_value());
     REQUIRE(db.checkIntegrity().has_value());
     VideoFilter afterDel;
     afterDel.text = "Qt";
@@ -254,6 +262,7 @@ TEST_CASE("Database Playlists, Reihenfolge, FK-Cascade und 12-Monats-Timeline") 
     REQUIRE(db.addToPlaylist(*pl, 1).value() == true);
     REQUIRE(db.addToPlaylist(*pl, 1).value() == false); // Duplikat
     REQUIRE(db.addToPlaylist(*pl, 2).value() == true);
+    REQUIRE_FALSE(db.removeFromPlaylist(*pl, 999999).has_value());
     REQUIRE(db.list("playlists")->at(0).toMap().value("n").toInt() == 2);
 
     // topRatedCount zählt Bewertungen >= 4
@@ -510,10 +519,18 @@ TEST_CASE("Database migriert v1-Schema sauber auf aktuelles Schema mit video_id 
     REQUIRE(sum.added == 1);
     REQUIRE(sum.insertedIds.size() == 1);
 
-    CHECK(db.titleByVideoId("abcDEF12_-9") == "YouTube Clip");
-    CHECK(db.titleByVideoId("unbekannt").isEmpty());
-    CHECK(db.idByHash("h_neu") == sum.insertedIds.first());
-    CHECK(db.idByHash("fehlt") == 0);
+    const auto foundTitle = db.titleByVideoId("abcDEF12_-9");
+    REQUIRE(foundTitle.has_value());
+    CHECK(*foundTitle == "YouTube Clip");
+    const auto missingTitle = db.titleByVideoId("unbekannt");
+    REQUIRE(missingTitle.has_value());
+    CHECK(missingTitle->isEmpty());
+    const auto foundId = db.idByHash("h_neu");
+    REQUIRE(foundId.has_value());
+    CHECK(*foundId == sum.insertedIds.first());
+    const auto missingId = db.idByHash("fehlt");
+    REQUIRE(missingId.has_value());
+    CHECK(*missingId == 0);
     // Hex-Farben mit ungültigen Zeichen/Zeilenumbruch werden abgewiesen
     CHECK(db.setColor("x", "#3fb950").has_value());
     CHECK_FALSE(db.setColor("x", "#3fb950\n!").has_value());
@@ -642,4 +659,16 @@ TEST_CASE("Database batchInsert: getauschte Datei am gleichen Pfad bleibt Duplik
     REQUIRE(rows->size() == 1);
     CHECK(rows->at(0).value("title").toString() == QStringLiteral("Alter Titel"));
     CHECK(rows->at(0).value("hash").toString() == QStringLiteral("hash-alt"));
+}
+
+TEST_CASE("Database Leshelfer melden Fehler bei geschlossener Bibliothek", "[database]") {
+    Database db;
+    CHECK_FALSE(db.loadColors().has_value());
+    CHECK_FALSE(db.existingTagKeys().has_value());
+    CHECK_FALSE(db.knownPaths().has_value());
+    CHECK_FALSE(db.knownHashes().has_value());
+    CHECK_FALSE(db.titleByVideoId(QStringLiteral("abc")).has_value());
+    CHECK_FALSE(db.idByHash(QStringLiteral("hash")).has_value());
+    CHECK(db.titleByVideoId(QString()).value_or(QStringLiteral("x")).isEmpty());
+    CHECK(db.idByHash(QString()).value_or(-1) == 0);
 }

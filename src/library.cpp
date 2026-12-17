@@ -218,9 +218,23 @@ std::expected<void, QString> Library::open(const QString& dbPath, const QString&
     return {};
 }
 
-QString Library::titleForVideoId(const QString& videoId) const { return m_db.titleByVideoId(videoId); }
+QString Library::titleForVideoId(const QString& videoId) {
+    auto res = m_db.titleByVideoId(videoId);
+    if (!res) {
+        emit error(res.error());
+        return {};
+    }
+    return *res;
+}
 
-QHash<QString, QString> Library::knownHashes() const { return m_db.knownHashes(); }
+QHash<QString, QString> Library::knownHashes() {
+    auto res = m_db.knownHashes();
+    if (!res) {
+        emit error(res.error());
+        return {};
+    }
+    return *res;
+}
 
 Library::SingleImportResult Library::importProbedMedia(const Media& media, qint64 playlistId,
                                                        bool oldPathMissing) {
@@ -247,18 +261,22 @@ Library::SingleImportResult Library::importProbedMedia(const Media& media, qint6
         reloadChannels();
         reload();
         if (!summary.newChannels.isEmpty() && !m_busy) {
-            const QSet<QString> existing = m_db.existingTagKeys();
-            QStringList suggestions;
-            for (const QString& ch : summary.newChannels) {
-                QString cleaned = ch;
-                cleaned.remove(',');
-                const QString key = normalizeKey(cleaned);
-                if (!key.isEmpty() && !existing.contains(key)) {
-                    suggestions << ch;
+            const auto existingRes = m_db.existingTagKeys();
+            if (!existingRes) {
+                emit error(existingRes.error());
+            } else {
+                QStringList suggestions;
+                for (const QString& ch : summary.newChannels) {
+                    QString cleaned = ch;
+                    cleaned.remove(',');
+                    const QString key = normalizeKey(cleaned);
+                    if (!key.isEmpty() && !existingRes->contains(key)) {
+                        suggestions << ch;
+                    }
                 }
-            }
-            if (!suggestions.isEmpty()) {
-                emit suggest(suggestions);
+                if (!suggestions.isEmpty()) {
+                    emit suggest(suggestions);
+                }
             }
         }
         const QString msg = playlistFailed ? trLib("Downloaded and imported (playlist unavailable)")
@@ -266,13 +284,20 @@ Library::SingleImportResult Library::importProbedMedia(const Media& media, qint6
         return SingleImportResult{SingleImportResult::Outcome::Added, insertedId, msg};
     }
     if (summary.moved > 0) {
-        const qint64 existingId = m_db.idByHash(media.hash);
+        const auto idRes = m_db.idByHash(media.hash);
+        if (!idRes) {
+            emit error(idRes.error());
+        }
         reloadStats();
         reload();
-        return SingleImportResult{SingleImportResult::Outcome::Moved, existingId,
+        return SingleImportResult{SingleImportResult::Outcome::Moved, idRes ? *idRes : 0,
                                   trLib("Existing video updated")};
     }
-    return SingleImportResult{SingleImportResult::Outcome::Duplicate, m_db.idByHash(media.hash),
+    const auto idRes = m_db.idByHash(media.hash);
+    if (!idRes) {
+        emit error(idRes.error());
+    }
+    return SingleImportResult{SingleImportResult::Outcome::Duplicate, idRes ? *idRes : 0,
                               trLib("File already in the library")};
 }
 
@@ -334,6 +359,7 @@ void Library::setStatus(const QString& text, const QString& kind) {
 
 void Library::setUiLanguage(const QString& language) {
     AppI18n::setLanguage(language);
+    AppI18n::installQtTranslations();
     // Reformat KPI line (decimal separators / video labels) for the new UI language.
     reloadStats();
 }
@@ -382,6 +408,7 @@ void Library::reload() {
 void Library::refreshMatchedCount() {
     const auto countRes = m_db.countVideos(m_filter);
     if (!countRes) {
+        emit error(countRes.error());
         return;
     }
     if (m_matchedCount != *countRes) {
@@ -485,7 +512,12 @@ void Library::reloadStats() {
 }
 
 void Library::reloadColors() {
-    m_colors = m_db.loadColors();
+    auto res = m_db.loadColors();
+    if (!res) {
+        emit error(res.error());
+        return;
+    }
+    m_colors = std::move(*res);
     ++m_colorRevision;
     emit colorsChanged();
 }
@@ -494,6 +526,8 @@ void Library::reloadTags() {
     if (auto res = m_db.list("tags")) {
         m_tags = std::move(*res);
         emit tagsChanged();
+    } else {
+        emit error(res.error());
     }
 }
 
@@ -501,6 +535,8 @@ void Library::reloadPlaylists() {
     if (auto res = m_db.list("playlists")) {
         m_playlists = std::move(*res);
         emit playlistsChanged();
+    } else {
+        emit error(res.error());
     }
 }
 
@@ -508,6 +544,8 @@ void Library::reloadChannels() {
     if (auto res = m_db.list("channels")) {
         m_channels = std::move(*res);
         emit channelsChanged();
+    } else {
+        emit error(res.error());
     }
 }
 
@@ -557,13 +595,24 @@ void Library::importFolder(const QUrl& folder) {
     m_importDbErrors = 0;
     m_importNewChannels.clear();
 
+    auto knownPathsRes = m_db.knownPaths();
+    if (!knownPathsRes) {
+        emit error(knownPathsRes.error());
+        return;
+    }
+    auto knownHashesRes = m_db.knownHashes();
+    if (!knownHashesRes) {
+        emit error(knownHashesRes.error());
+        return;
+    }
+
     m_busy = true;
     m_cancelling = false;
     emit busyChanged();
     setProgress(0.0);
     setStatus(trLib("Searching files …"));
 
-    m_importer.start(root, m_db.knownPaths(), m_db.knownHashes());
+    m_importer.start(root, std::move(*knownPathsRes), std::move(*knownHashesRes));
 }
 
 void Library::cancelImport() {
@@ -630,20 +679,25 @@ void Library::onImportFinished(int scanned, bool cancelled, const QList<ImportFa
     }
 
     if (!m_importNewChannels.isEmpty()) {
-        const QSet<QString> existing = m_db.existingTagKeys();
-        QStringList suggestions;
-        for (const QString& ch : m_importNewChannels) {
-            QString cleaned = ch;
-            cleaned.remove(',');
-            const QString key = normalizeKey(cleaned);
-            if (!key.isEmpty() && !existing.contains(key)) {
-                suggestions << ch;
+        const auto existingRes = m_db.existingTagKeys();
+        if (!existingRes) {
+            m_importNewChannels.clear();
+            emit error(existingRes.error());
+        } else {
+            QStringList suggestions;
+            for (const QString& ch : m_importNewChannels) {
+                QString cleaned = ch;
+                cleaned.remove(',');
+                const QString key = normalizeKey(cleaned);
+                if (!key.isEmpty() && !existingRes->contains(key)) {
+                    suggestions << ch;
+                }
             }
-        }
-        suggestions.sort(Qt::CaseInsensitive);
-        m_importNewChannels.clear();
-        if (!suggestions.isEmpty()) {
-            emit suggest(suggestions);
+            suggestions.sort(Qt::CaseInsensitive);
+            m_importNewChannels.clear();
+            if (!suggestions.isEmpty()) {
+                emit suggest(suggestions);
+            }
         }
     }
 }
@@ -889,6 +943,12 @@ bool Library::removeFromPlaylist(qint64 playlist, qint64 video) {
 }
 
 bool Library::move(qint64 playlist, qint64 video, int delta) {
+    if (m_filter.playlist == playlist && !m_playlistFiltered && delta == 1 && m_hasMore) {
+        const int from = indexOfVideo(video);
+        if (from >= 0 && from == static_cast<int>(m_rows.size()) - 1) {
+            loadMore();
+        }
+    }
     auto res = m_db.moveInPlaylist(playlist, video, delta);
     if (!res) {
         emit error(res.error());

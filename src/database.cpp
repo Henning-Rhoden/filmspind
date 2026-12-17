@@ -386,77 +386,105 @@ std::expected<QVariantList, QString> Database::list(const QString& what) const {
     return out;
 }
 
-QHash<QString, QString> Database::loadColors() const {
+std::expected<QHash<QString, QString>, QString> Database::loadColors() const {
+    if (!isOpen()) {
+        return std::unexpected(AppI18n::tr("No library open."));
+    }
     QHash<QString, QString> colors;
     QSqlQuery q(db());
-    if (q.exec("SELECT t_norm, color FROM colors")) {
-        while (q.next()) {
-            colors.insert(q.value(0).toString(), q.value(1).toString());
-        }
+    if (!q.exec("SELECT t_norm, color FROM colors")) {
+        return std::unexpected(formatSqlError("Could not load colors", q.lastError()));
+    }
+    while (q.next()) {
+        colors.insert(q.value(0).toString(), q.value(1).toString());
     }
     return colors;
 }
 
-QSet<QString> Database::existingTagKeys() const {
+std::expected<QSet<QString>, QString> Database::existingTagKeys() const {
+    if (!isOpen()) {
+        return std::unexpected(AppI18n::tr("No library open."));
+    }
     QSet<QString> keys;
     QSqlQuery q(db());
-    if (q.exec("SELECT DISTINCT t_norm FROM tags")) {
-        while (q.next()) {
-            keys.insert(q.value(0).toString());
-        }
+    if (!q.exec("SELECT DISTINCT t_norm FROM tags")) {
+        return std::unexpected(formatSqlError("Could not load tag keys", q.lastError()));
+    }
+    while (q.next()) {
+        keys.insert(q.value(0).toString());
     }
     return keys;
 }
 
-QSet<QString> Database::knownPaths() const {
+std::expected<QSet<QString>, QString> Database::knownPaths() const {
+    if (!isOpen()) {
+        return std::unexpected(AppI18n::tr("No library open."));
+    }
     QSet<QString> paths;
     QSqlQuery q(db());
-    if (q.exec("SELECT path FROM videos")) {
-        while (q.next()) {
-            paths.insert(q.value(0).toString());
-        }
+    if (!q.exec("SELECT path FROM videos")) {
+        return std::unexpected(formatSqlError("Could not load known paths", q.lastError()));
+    }
+    while (q.next()) {
+        paths.insert(q.value(0).toString());
     }
     return paths;
 }
 
-QHash<QString, QString> Database::knownHashes() const {
+std::expected<QHash<QString, QString>, QString> Database::knownHashes() const {
+    if (!isOpen()) {
+        return std::unexpected(AppI18n::tr("No library open."));
+    }
     QHash<QString, QString> hashes;
     QSqlQuery q(db());
-    if (q.exec("SELECT hash, path FROM videos")) {
-        while (q.next()) {
-            hashes.insert(q.value(0).toString(), q.value(1).toString());
-        }
+    if (!q.exec("SELECT hash, path FROM videos")) {
+        return std::unexpected(formatSqlError("Could not load known hashes", q.lastError()));
+    }
+    while (q.next()) {
+        hashes.insert(q.value(0).toString(), q.value(1).toString());
     }
     return hashes;
 }
 
-QString Database::titleByVideoId(const QString& videoId) const {
+std::expected<QString, QString> Database::titleByVideoId(const QString& videoId) const {
     const QString clean = videoId.trimmed();
-    if (clean.isEmpty() || !isOpen()) {
-        return {};
+    if (clean.isEmpty()) {
+        return QString{};
+    }
+    if (!isOpen()) {
+        return std::unexpected(AppI18n::tr("No library open."));
     }
     QSqlQuery q(db());
     if (!q.prepare("SELECT title FROM videos WHERE video_id=? LIMIT 1")) {
-        return {};
+        return std::unexpected(formatSqlError("Could not load video", q.lastError()));
     }
     q.addBindValue(clean);
-    if (q.exec() && q.next()) {
+    if (!q.exec()) {
+        return std::unexpected(formatSqlError("Could not load video", q.lastError()));
+    }
+    if (q.next()) {
         const QString title = q.value(0).toString();
         return title.isEmpty() ? clean : title;
     }
-    return {};
+    return QString{};
 }
 
-qint64 Database::idByHash(const QString& hash) const {
-    if (hash.isEmpty() || !isOpen()) {
+std::expected<qint64, QString> Database::idByHash(const QString& hash) const {
+    if (hash.isEmpty()) {
         return 0;
+    }
+    if (!isOpen()) {
+        return std::unexpected(AppI18n::tr("No library open."));
     }
     QSqlQuery q(db());
     if (!q.prepare("SELECT id FROM videos WHERE hash=? LIMIT 1")) {
-        return 0;
+        return std::unexpected(formatSqlError("Could not load video", q.lastError()));
     }
     q.addBindValue(hash);
-    if (q.exec() && q.next()) {
+    if (!q.exec()) {
+        return std::unexpected(formatSqlError("Could not load video", q.lastError()));
+    }
+    if (q.next()) {
         return q.value(0).toLongLong();
     }
     return 0;
@@ -558,11 +586,35 @@ BatchSummary Database::batchInsert(const QList<ImportItem>& items) {
 }
 
 std::expected<void, QString> Database::setRating(qint64 id, int stars) {
-    return exec("UPDATE videos SET rating=? WHERE id=?", {std::clamp(stars, 0, 5), id});
+    QSqlQuery q(db());
+    if (!q.prepare("UPDATE videos SET rating=? WHERE id=?")) {
+        return std::unexpected(formatSqlError("Could not save video", q.lastError()));
+    }
+    q.addBindValue(std::clamp(stars, 0, 5));
+    q.addBindValue(id);
+    if (!q.exec()) {
+        return std::unexpected(formatSqlError("Could not save video", q.lastError()));
+    }
+    if (q.numRowsAffected() == 0) {
+        return std::unexpected(AppI18n::tr("Video was not found."));
+    }
+    return {};
 }
 
 std::expected<void, QString> Database::setWatched(qint64 id, bool watched) {
-    return exec("UPDATE videos SET watched=? WHERE id=?", {watched ? 1 : 0, id});
+    QSqlQuery q(db());
+    if (!q.prepare("UPDATE videos SET watched=? WHERE id=?")) {
+        return std::unexpected(formatSqlError("Could not save video", q.lastError()));
+    }
+    q.addBindValue(watched ? 1 : 0);
+    q.addBindValue(id);
+    if (!q.exec()) {
+        return std::unexpected(formatSqlError("Could not save video", q.lastError()));
+    }
+    if (q.numRowsAffected() == 0) {
+        return std::unexpected(AppI18n::tr("Video was not found."));
+    }
+    return {};
 }
 
 std::expected<void, QString> Database::deleteVideo(qint64 id) {
@@ -570,8 +622,16 @@ std::expected<void, QString> Database::deleteVideo(qint64 id) {
     if (!tx.active) {
         return std::unexpected(formatSqlError("Transaction failed", db().lastError()));
     }
-    if (auto res = exec("DELETE FROM videos WHERE id=?", {id}); !res) {
-        return res;
+    QSqlQuery q(db());
+    if (!q.prepare("DELETE FROM videos WHERE id=?")) {
+        return std::unexpected(formatSqlError("Could not remove video", q.lastError()));
+    }
+    q.addBindValue(id);
+    if (!q.exec()) {
+        return std::unexpected(formatSqlError("Could not remove video", q.lastError()));
+    }
+    if (q.numRowsAffected() == 0) {
+        return std::unexpected(AppI18n::tr("Video was not found."));
     }
     if (auto res = pruneOrphanColors(); !res) {
         return res;
@@ -836,7 +896,19 @@ std::expected<bool, QString> Database::addToPlaylist(qint64 playlist, qint64 vid
 }
 
 std::expected<void, QString> Database::removeFromPlaylist(qint64 playlist, qint64 video) {
-    return exec("DELETE FROM items WHERE playlist=? AND video=?", {playlist, video});
+    QSqlQuery q(db());
+    if (!q.prepare("DELETE FROM items WHERE playlist=? AND video=?")) {
+        return std::unexpected(formatSqlError("Could not remove video from playlist", q.lastError()));
+    }
+    q.addBindValue(playlist);
+    q.addBindValue(video);
+    if (!q.exec()) {
+        return std::unexpected(formatSqlError("Could not remove video from playlist", q.lastError()));
+    }
+    if (q.numRowsAffected() == 0) {
+        return std::unexpected(AppI18n::tr("Video was not found in this playlist."));
+    }
+    return {};
 }
 
 std::expected<bool, QString> Database::moveInPlaylist(qint64 playlist, qint64 video, int delta) {
@@ -845,7 +917,7 @@ std::expected<bool, QString> Database::moveInPlaylist(qint64 playlist, qint64 vi
         return std::unexpected(formatSqlError("Transaction failed", db().lastError()));
     }
     QSqlQuery q(db());
-    if (!q.prepare("SELECT video FROM items WHERE playlist=? ORDER BY pos ASC, video ASC")) {
+    if (!q.prepare("SELECT video, pos FROM items WHERE playlist=? ORDER BY pos ASC, video ASC")) {
         return std::unexpected(formatSqlError("Could not read playlist", q.lastError()));
     }
     q.addBindValue(playlist);
@@ -853,20 +925,47 @@ std::expected<bool, QString> Database::moveInPlaylist(qint64 playlist, qint64 vi
         return std::unexpected(formatSqlError("Could not read playlist", q.lastError()));
     }
     QList<qint64> ids;
+    QList<qint64> positions;
     while (q.next()) {
         ids << q.value(0).toLongLong();
+        positions << q.value(1).toLongLong();
     }
     const qsizetype from = ids.indexOf(video);
     const qsizetype to = from + static_cast<qsizetype>(delta);
     if (from < 0 || to < 0 || to >= ids.size() || from == to) {
         return false;
     }
-    ids.swapItemsAt(from, to);
 
-    for (qsizetype i = 0; i < ids.size(); ++i) {
-        if (auto res = exec("UPDATE items SET pos=? WHERE playlist=? AND video=?",
-                            {static_cast<qint64>(i), playlist, ids[i]});
-            !res) {
+    auto updatePosition = [&](qint64 newPos, qint64 targetVideo) -> std::expected<void, QString> {
+        QSqlQuery update(db());
+        if (!update.prepare("UPDATE items SET pos=? WHERE playlist=? AND video=?")) {
+            return std::unexpected(formatSqlError("Could not save order", update.lastError()));
+        }
+        update.addBindValue(newPos);
+        update.addBindValue(playlist);
+        update.addBindValue(targetVideo);
+        if (!update.exec()) {
+            return std::unexpected(formatSqlError("Could not save order", update.lastError()));
+        }
+        if (update.numRowsAffected() == 0) {
+            return std::unexpected(AppI18n::tr("Video was not found in this playlist."));
+        }
+        return {};
+    };
+
+    if (positions.at(from) == positions.at(to)) {
+        // Legacy rows with tied positions need a full renumber to fix their order.
+        ids.swapItemsAt(from, to);
+        for (qsizetype i = 0; i < ids.size(); ++i) {
+            if (auto res = updatePosition(static_cast<qint64>(i), ids.at(i)); !res) {
+                return std::unexpected(res.error());
+            }
+        }
+    } else {
+        if (auto res = updatePosition(positions.at(to), ids.at(from)); !res) {
+            return std::unexpected(res.error());
+        }
+        if (auto res = updatePosition(positions.at(from), ids.at(to)); !res) {
             return std::unexpected(res.error());
         }
     }

@@ -1,13 +1,22 @@
 #include "app_i18n.hpp"
 
+#include <QCoreApplication>
 #include <QHash>
+#include <QLibraryInfo>
+#include <QLocale>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QTranslator>
+#include <memory>
+#include <vector>
 
 namespace {
 
 QString g_language{QStringLiteral("de")};
 QMutex g_mutex;
+QMutex g_qtTranslatorMutex;
+QString g_qtTranslatorLanguage;
+std::vector<std::unique_ptr<QTranslator>> g_qtTranslators;
 
 const QHash<QString, QString>& deMap() {
     static const QHash<QString, QString> map = {
@@ -297,6 +306,18 @@ const QHash<QString, QString>& deMap() {
          QStringLiteral("Playlist konnte nicht umbenannt werden")},
         {QStringLiteral("Playlist entry failed"), QStringLiteral("Playlist-Eintrag fehlgeschlagen")},
         {QStringLiteral("Could not read playlist"), QStringLiteral("Playlist konnte nicht gelesen werden")},
+        {QStringLiteral("Could not load colors"), QStringLiteral("Farben konnten nicht geladen werden")},
+        {QStringLiteral("Could not load tag keys"),
+         QStringLiteral("Tag-Schlüssel konnten nicht geladen werden")},
+        {QStringLiteral("Could not load known paths"),
+         QStringLiteral("Bekannte Pfade konnten nicht geladen werden")},
+        {QStringLiteral("Could not load known hashes"),
+         QStringLiteral("Bekannte Hashes konnten nicht geladen werden")},
+        {QStringLiteral("Video was not found."), QStringLiteral("Video wurde nicht gefunden.")},
+        {QStringLiteral("Video was not found in this playlist."),
+         QStringLiteral("Video wurde in dieser Playlist nicht gefunden.")},
+        {QStringLiteral("Could not remove video from playlist"),
+         QStringLiteral("Video konnte nicht aus der Playlist entfernt werden")},
         {QStringLiteral("Foreign key integrity violation detected."),
          QStringLiteral("Foreign-Key-Integritätsverletzung erkannt.")},
 
@@ -335,9 +356,46 @@ const QHash<QString, QString>& deMap() {
 namespace AppI18n {
 
 void setLanguage(const QString& language) {
-    QMutexLocker lock(&g_mutex);
     const QString lang = language.trimmed().toLower();
-    g_language = (lang == QLatin1StringView("en")) ? QStringLiteral("en") : QStringLiteral("de");
+    const QString normalized =
+        (lang == QLatin1StringView("en")) ? QStringLiteral("en") : QStringLiteral("de");
+    bool changed = false;
+    {
+        QMutexLocker lock(&g_mutex);
+        if (g_language != normalized) {
+            g_language = normalized;
+            changed = true;
+        }
+    }
+    if (changed) {
+        installQtTranslations();
+    }
+}
+
+void installQtTranslations() {
+    QCoreApplication* app = QCoreApplication::instance();
+    if (!app) {
+        return;
+    }
+    QMutexLocker lock(&g_qtTranslatorMutex);
+    const QString lang = language();
+    if (g_qtTranslatorLanguage == lang) {
+        return;
+    }
+    for (const auto& translator : g_qtTranslators) {
+        app->removeTranslator(translator.get());
+    }
+    g_qtTranslators.clear();
+    const QString path = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
+    const QLocale appLocale(lang == QLatin1StringView("de") ? QLocale::German : QLocale::English);
+    for (const char* catalog : {"qtbase", "qtdeclarative", "qtquickcontrols2", "qtquickdialogs2"}) {
+        auto translator = std::make_unique<QTranslator>();
+        if (translator->load(appLocale, QLatin1StringView(catalog), "_", path)) {
+            app->installTranslator(translator.get());
+            g_qtTranslators.push_back(std::move(translator));
+        }
+    }
+    g_qtTranslatorLanguage = lang;
 }
 
 QString language() {

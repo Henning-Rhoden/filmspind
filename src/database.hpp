@@ -79,12 +79,12 @@ class Database {
     [[nodiscard]] std::expected<QVariantMap, QString> videoById(qint64 id) const;
     [[nodiscard]] std::expected<LibraryStats, QString> stats() const;
     [[nodiscard]] std::expected<QVariantList, QString> list(const QString& what) const;
-    [[nodiscard]] QHash<QString, QString> loadColors() const;
-    [[nodiscard]] QSet<QString> existingTagKeys() const;
-    [[nodiscard]] QSet<QString> knownPaths() const;
-    [[nodiscard]] QHash<QString, QString> knownHashes() const;
-    [[nodiscard]] QString titleByVideoId(const QString& videoId) const;
-    [[nodiscard]] qint64 idByHash(const QString& hash) const;
+    [[nodiscard]] std::expected<QHash<QString, QString>, QString> loadColors() const;
+    [[nodiscard]] std::expected<QSet<QString>, QString> existingTagKeys() const;
+    [[nodiscard]] std::expected<QSet<QString>, QString> knownPaths() const;
+    [[nodiscard]] std::expected<QHash<QString, QString>, QString> knownHashes() const;
+    [[nodiscard]] std::expected<QString, QString> titleByVideoId(const QString& videoId) const;
+    [[nodiscard]] std::expected<qint64, QString> idByHash(const QString& hash) const;
 
     [[nodiscard]] BatchSummary batchInsert(const QList<ImportItem>& items);
     [[nodiscard]] std::expected<void, QString> setRating(qint64 id, int stars);

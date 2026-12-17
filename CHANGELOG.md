@@ -3,6 +3,22 @@
 Alle nennenswerten Änderungen an **Filmspind** werden in dieser Datei dokumentiert.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) und folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.6.4]
+
+### Behoben
+- **Pagination bei Detailnavigation und Playlist-Reihenfolge:** `VideoDetailDialog`, `VideoDetailBanner` und `VideoContextMenu` erhalten jetzt `matchedCount` statt `visibleCount`. Damit funktionieren Weiter/Zurück auch an der Grenze geladener Seiten, die Positionsanzeige zeigt die Gesamtzahl aller Treffer, und „Nach unten verschieben“ bleibt bis zum letzten Treffer aktiv. Beim Verschieben am geladenen Seitenrand lädt `Library::move()` zuerst die nächste Seite nach.
+- **Qt-Standarddialoge übersetzen:** `AppI18n::installQtTranslations()` lädt `qtbase`, `qtdeclarative`, `qtquickcontrols2` und `qtquickdialogs2` und ersetzt die Übersetzer beim Sprachwechsel. `Main.qml` und `Library::setUiLanguage()` wirken dadurch auch zur Laufzeit auf Qt-Standarddialoge.
+- **Datenbankfehler nicht mehr verschlucken:** `Database::setRating()`, `setWatched()`, `deleteVideo()` und `removeFromPlaylist()` prüfen `numRowsAffected()` und melden unbekannte IDs als Fehler. `loadColors()`, `existingTagKeys()`, `knownPaths()`, `knownHashes()`, `titleByVideoId()` und `idByHash()` liefern Fehler als `std::expected` zurück; die Bibliothek zeigt sie an, statt still leere Daten zu verwenden.
+- **Playlist-Reihenfolge ohne Voll-Update:** `Database::moveInPlaylist()` tauscht im Normalfall nur die Positionen der beiden betroffenen Einträge. Nur bei gleichen Altpositionen wird die Liste einmal vollständig neu nummeriert.
+
+### Tests
+- Datenbanktests prüfen Fehler bei unbekannten Video-IDs und bei geschlossenen Leshelfern.
+- Der Library-Test prüft das Verschieben am Seitenrand mit Nachladen sowie unbekannte IDs für Entfernen, Bewerten, Gesehen und Löschen.
+- Der i18n-Test deckt die neuen Fehlermeldungen im Wörterbuch ab.
+
+### Dokumentation & Metadaten
+- Version auf `0.6.4` angehoben; `README.md`, `README.en.md`, About-Dialog, AppStream-Metadaten, Bug-Report-Vorlage und dieser Changelog aktualisiert. Der About-Dialog zeigt die Version automatisch aus `appVersion`.
+
 ## [0.6.3]
 
 ### Geändert / Verbessert

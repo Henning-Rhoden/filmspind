@@ -946,7 +946,7 @@ ApplicationWindow {
         lib: win.lib
         video: win.currentVideo
         rowIndex: win.currentRow
-        totalVisible: win.lib.visibleCount
+        totalVisible: win.lib.matchedCount
         playlistId: filters.playlist
         filtered: win.lib.playlistFiltered
         onDetailsRequested: details.open()
@@ -964,7 +964,7 @@ ApplicationWindow {
         lib: win.lib
         video: win.currentVideo
         rowIndex: win.currentRow
-        totalVisible: win.lib.visibleCount
+        totalVisible: win.lib.matchedCount
         onStepRequested: delta => win.openVideoAt(win.currentRow + delta)
         onChannelClicked: ch => win.filterByChannel(ch)
         onDeleteRequested: dialogs.openDeleteVideo(

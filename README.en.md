@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <code>Version 0.6.3</code> · <code>GNU GPL-3.0-or-later</code> · <code>C++23</code> · <code>Qt 6.8+</code> · <code>SQLite FTS5</code> · <code>Linux</code>
+  <code>Version 0.6.4</code> · <code>GNU GPL-3.0-or-later</code> · <code>C++23</code> · <code>Qt 6.8+</code> · <code>SQLite FTS5</code> · <code>Linux</code>
 </p>
 
 <p align="center">
@@ -35,8 +35,9 @@ Filmspind indexes locally stored video files (for example downloaded with `yt-dl
 
 ### Highlights
 
-- **UI language German / English** – Switch in Settings with system-locale default and QSettings persistence; all dialogs, tooltips, empty states, error messages, and C++ status messages follow via `L10n` / `AppI18n`.
-- **True pagination & fast model** – The library loads matches page by page (100 entries per page); the page and total match count come from one database query. Additional indexes for watched status and rating support large libraries, and the header counter always shows all matches. A hash index keeps actions such as `indexOfVideo` fast. Export always covers all filtered matches, not only the loaded page.
+- **UI language German / English** – Switch in Settings with system-locale default and QSettings persistence; all dialogs, tooltips, empty states, error messages, and C++ status messages follow via `L10n` / `AppI18n`. Qt standard dialogs are also reloaded when the language changes.
+- **True pagination & fast model** – The library loads matches page by page (100 entries per page); the page and total match count come from one database query. Additional indexes for watched status and rating support large libraries, and the header counter always shows all matches. Detail navigation, the position indicator, and playlist reordering use the total match count; when moving an item at the edge of the loaded page, Filmspind loads the next page first. A hash index keeps actions such as `indexOfVideo` fast. Export always covers all filtered matches, not only the loaded page.
+- **Clear database errors & fast playlist ordering** – Write actions report unknown IDs as errors instead of claiming success. Read helpers return database errors instead of silently showing empty lists, colors, or tags. When reordering a playlist, Filmspind normally swaps only two positions instead of rewriting every entry.
 - **Cohesive dark studio interface** – Consistently styled dialogs, context menus, dropdowns, and scrollbars; **collapsible navigation sidebar** (`Ctrl+B`) with live counts for *All Videos*, *Unwatched*, *Top Rated*, and every *Playlist*; switchable **16:9 card grid** (with `S` / `M` / `L` **card density**) and **list view** (persisted automatically).
 - **YouTube downloads & background queue (`yt-dlp`)** – Optional download dialog (`Ctrl+D`) for **single YouTube videos** (`youtube.com` / `youtu.be`, `--no-playlist`, strict `https://` validation, invoked without a shell using `--`). Runs sequentially in the background so you can keep browsing and organizing, with a live sidebar badge and a clickable status-bar progress indicator. Includes 5 quality presets (*Best*, *1080p*, *720p*, *480p*, *MP4-compatible*), configurable target folder, optional playlist assignment, `.info.json` and thumbnail sidecars, and direct single-file import. Right-clicking the URL field opens a **Paste** menu for copied links. Above the queue, a **live progress card** shows the percentage, status, speed, and an animated bar while a download is running. *(Intended strictly for your own, openly licensed, or otherwise authorized downloads.)*
 - **Hybrid `yt-dlp` updater** – Displays `yt-dlp` version, source, `ffmpeg`, and JS runtime status (`deno` / `node` / `quickjs`) in both *Downloads* and *Settings*. Clicking **Update** runs `yt-dlp --update` when the binary is writable; on read-only installs (such as Flatpak `/app/bin` or distro packages) it automatically downloads the latest official release with **SHA-256 verification** into `$XDG_DATA_HOME/Filmspind/bin/yt-dlp` (including a *Reset* option).
@@ -191,7 +192,7 @@ filmspind/
 │   ├── media.{hpp,cpp}      # SHA-256, ffprobe, yt-dlp .info.json and FTS query
 │   ├── export.cpp           # M3U/M3U8, JSON and CSV serialization
 │   ├── database.{hpp,cpp}   # SQLite layer, FTS5 and queries
-│   ├── database_schema.cpp  # Schema validation and migrations (v0→v1→v2)
+│   ├── database_schema.cpp  # Schema validation and migrations (v0→v1→v2→v3)
 │   ├── importer.{hpp,cpp}   # Async recursive importer (std::jthread, batching)
 │   ├── thumbnails.{hpp,cpp} # Async XDG thumbnail cache (sidecars / ffmpeg)
 │   ├── library.{hpp,cpp}    # QAbstractListModel and application facade

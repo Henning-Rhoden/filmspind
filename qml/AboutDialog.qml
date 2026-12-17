@@ -29,10 +29,13 @@ Dialog {
         L10n.t("Sidebar-Ansichten & Filter immer synchron", "Sidebar views & filters always in sync"),
         L10n.t("Statistiken, Tag-Wolke & Zeitreihe", "Statistics, tag cloud & timeline"),
         L10n.t("Export als M3U, M3U8, JSON & CSV", "Export as M3U, M3U8, JSON & CSV"),
-        L10n.t("Echte Pagination & schnelles Nachladen", "True pagination & fast incremental loading"),
+        L10n.t("Echte Pagination & seitenübergreifende Navigation", "True pagination & cross-page navigation"),
         L10n.t("Schnellere Abfragen durch Filter-Indizes", "Faster queries through filter indexes"),
+        L10n.t("Klare Datenbankfehler & schnelle Playlist-Reihenfolge",
+                "Clear database errors & fast playlist ordering"),
         L10n.t("Tastatur- & Screenreader-Zugänglichkeit", "Keyboard & screen reader accessibility"),
-        L10n.t("UI-Sprache Deutsch / English inkl. Fehlermeldungen", "UI language German / English incl. error messages")
+        L10n.t("UI-Sprache Deutsch / English inkl. Fehlermeldungen & Qt-Dialogen",
+                "UI language German / English incl. error messages & Qt dialogs")
     ]
 
     objectName: "about"
