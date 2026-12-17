@@ -13,7 +13,7 @@ Security updates are provided for the current major version:
 
 Please report security issues **confidentially** through GitHub Security Advisories:
 
-https://github.com/rhodenhenning-commits/filmspind/security/advisories/new
+https://github.com/Henning-Rhoden/filmspind/security/advisories/new
 
 Do **not** open a public issue for security vulnerabilities. If GitHub Security Advisories is not available, contact the developer through the GitHub profile.
 

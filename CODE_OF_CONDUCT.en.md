@@ -18,6 +18,6 @@ All project spaces â€“ issues, pull requests, discussions, and other channels â€
 
 ## Reporting and consequences
 
-Report incidents confidentially through the developer's GitHub profile: https://github.com/rhodenhenning-commits
+Report incidents confidentially through the developer's GitHub profile: https://github.com/Henning-Rhoden
 
 Reports are handled confidentially. The developer may edit or remove contributions and exclude participants from collaboration for serious or repeated misconduct.

@@ -18,6 +18,6 @@ Für alle Bereiche des Projekts – Issues, Pull Requests, Diskussionen und ande
 
 ## Meldung und Folgen
 
-Melde Vorfälle vertraulich über das GitHub-Profil des Entwicklers: https://github.com/rhodenhenning-commits
+Melde Vorfälle vertraulich über das GitHub-Profil des Entwicklers: https://github.com/Henning-Rhoden
 
 Meldungen werden vertraulich behandelt. Der Entwickler kann Beiträge bearbeiten oder entfernen und bei schwerwiegendem oder wiederholtem Fehlverhalten Beteiligte von der Mitarbeit ausschließen.

@@ -16,8 +16,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rhodenhenning-commits/filmspind">GitHub-Repository</a>
-  · <a href="https://github.com/rhodenhenning-commits/filmspind/issues">Issues</a>
+  <a href="https://github.com/Henning-Rhoden/filmspind">GitHub-Repository</a>
+  · <a href="https://github.com/Henning-Rhoden/filmspind/issues">Issues</a>
   · <a href="CONTRIBUTING.md">Mitwirken</a>
   · <a href="CHANGELOG.md">Changelog</a>
 </p>
@@ -55,7 +55,7 @@ Ohne gestarteten Download oder Update arbeitet Filmspind vollständig offline. O
 2. Repository klonen und Release-Build starten:
 
    ```sh
-   git clone https://github.com/rhodenhenning-commits/filmspind.git
+   git clone https://github.com/Henning-Rhoden/filmspind.git
    cd filmspind
    cmake --preset release
    cmake --build --preset release
@@ -289,7 +289,7 @@ sudo pacman -S --needed base-devel cmake ninja gcc ffmpeg \
 ### Repository klonen
 
 ```sh
-git clone https://github.com/rhodenhenning-commits/filmspind.git
+git clone https://github.com/Henning-Rhoden/filmspind.git
 cd filmspind
 ```
 
@@ -393,7 +393,7 @@ filmspind/
 ## Autor und Lizenz
 
 - **Autor & Entwickler:** Henning Rhoden (Henne)
-- **GitHub:** [rhodenhenning-commits/filmspind](https://github.com/rhodenhenning-commits/filmspind)
+- **GitHub:** [Henning-Rhoden/filmspind](https://github.com/Henning-Rhoden/filmspind)
 - **Mitwirken & Sicherheit:** [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md)
 - **Lizenz:** **GNU General Public License v3.0 or later** (`GPL-3.0-or-later`) – vollständiger Lizenztext in [LICENSE.md](LICENSE.md).
 - Diagramme verwenden **QtCharts** unter der GNU GPLv3; optionale Downloads und Metadaten nutzen externe Werkzeuge (`yt-dlp`, `ffmpeg`/`ffprobe`, `deno`) unter ihren jeweiligen Lizenzen.

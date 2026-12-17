@@ -4,7 +4,7 @@ Thank you for your interest! Filmspind is a local media archive for Linux built 
 
 ## Reporting bugs
 
-- Use [GitHub Issues](https://github.com/rhodenhenning-commits/filmspind/issues) and the bug template if possible.
+- Use [GitHub Issues](https://github.com/Henning-Rhoden/filmspind/issues) and the bug template if possible.
 - Include the Filmspind version, distribution, desktop environment (Wayland/X11), and steps to reproduce.
 - Do not attach credentials, personal data, or private video files.
 - Do **not** report security vulnerabilities publicly — see [SECURITY.en.md](SECURITY.en.md).

@@ -11,7 +11,7 @@ Dialog {
     required property Library lib
     property real maxWidth: 624
     property real maxHeight: 624
-    readonly property string githubUrl: "https://github.com/rhodenhenning-commits/filmspind"
+    readonly property string githubUrl: "https://github.com/Henning-Rhoden/filmspind"
 
     readonly property var features: [
         L10n.t("YouTube-Downloads & Warteschlange (yt-dlp)", "YouTube downloads & queue (yt-dlp)"),

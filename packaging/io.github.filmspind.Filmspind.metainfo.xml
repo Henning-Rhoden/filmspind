@@ -6,9 +6,9 @@
   <summary xml:lang="de">Lokales Archiv für heruntergeladene YouTube-Videos</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
-  <url type="homepage">https://github.com/rhodenhenning-commits/filmspind</url>
-  <url type="bugtracker">https://github.com/rhodenhenning-commits/filmspind/issues</url>
-  <url type="vcs-browser">https://github.com/rhodenhenning-commits/filmspind</url>
+  <url type="homepage">https://github.com/Henning-Rhoden/filmspind</url>
+  <url type="bugtracker">https://github.com/Henning-Rhoden/filmspind/issues</url>
+  <url type="vcs-browser">https://github.com/Henning-Rhoden/filmspind</url>
   <launchable type="desktop-id">io.github.filmspind.Filmspind.desktop</launchable>
   <developer id="io.github.filmspind">
     <name>Henning Rhoden (Henne)</name>
@@ -69,37 +69,37 @@
     <screenshot type="default">
       <caption>Main window with video library</caption>
       <caption xml:lang="de">Hauptfenster mit Videobibliothek</caption>
-      <image>https://raw.githubusercontent.com/rhodenhenning-commits/filmspind/main/docs/screenshot-main.en.png</image>
+      <image>https://raw.githubusercontent.com/Henning-Rhoden/filmspind/main/docs/screenshot-main.en.png</image>
     </screenshot>
     <screenshot>
       <caption>List view with filters</caption>
       <caption xml:lang="de">Listenansicht mit Filtern</caption>
-      <image>https://raw.githubusercontent.com/rhodenhenning-commits/filmspind/main/docs/screenshot-list.en.png</image>
+      <image>https://raw.githubusercontent.com/Henning-Rhoden/filmspind/main/docs/screenshot-list.en.png</image>
     </screenshot>
     <screenshot>
       <caption>Video details</caption>
       <caption xml:lang="de">Video-Details</caption>
-      <image>https://raw.githubusercontent.com/rhodenhenning-commits/filmspind/main/docs/screenshot-detail.en.png</image>
+      <image>https://raw.githubusercontent.com/Henning-Rhoden/filmspind/main/docs/screenshot-detail.en.png</image>
     </screenshot>
     <screenshot>
       <caption>YouTube download queue</caption>
       <caption xml:lang="de">YouTube-Download-Warteschlange</caption>
-      <image>https://raw.githubusercontent.com/rhodenhenning-commits/filmspind/main/docs/screenshot-downloads.en.png</image>
+      <image>https://raw.githubusercontent.com/Henning-Rhoden/filmspind/main/docs/screenshot-downloads.en.png</image>
     </screenshot>
     <screenshot>
       <caption>Statistics</caption>
       <caption xml:lang="de">Statistiken</caption>
-      <image>https://raw.githubusercontent.com/rhodenhenning-commits/filmspind/main/docs/screenshot-stats.en.png</image>
+      <image>https://raw.githubusercontent.com/Henning-Rhoden/filmspind/main/docs/screenshot-stats.en.png</image>
     </screenshot>
     <screenshot>
       <caption>Settings</caption>
       <caption xml:lang="de">Einstellungen</caption>
-      <image>https://raw.githubusercontent.com/rhodenhenning-commits/filmspind/main/docs/screenshot-settings.en.png</image>
+      <image>https://raw.githubusercontent.com/Henning-Rhoden/filmspind/main/docs/screenshot-settings.en.png</image>
     </screenshot>
     <screenshot>
       <caption>About Filmspind</caption>
       <caption xml:lang="de">Über Filmspind</caption>
-      <image>https://raw.githubusercontent.com/rhodenhenning-commits/filmspind/main/docs/screenshot-about.en.png</image>
+      <image>https://raw.githubusercontent.com/Henning-Rhoden/filmspind/main/docs/screenshot-about.en.png</image>
     </screenshot>
   </screenshots>
   <releases>
