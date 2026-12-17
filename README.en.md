@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/rhodenhenning-commits/filmspind/actions/workflows/ci.yml"><img src="https://github.com/rhodenhenning-commits/filmspind/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.7.0-blue" alt="Version 0.7.0"></a>
+  <a href="CHANGELOG.en.md"><img src="https://img.shields.io/badge/version-0.7.0-blue" alt="Version 0.7.0"></a>
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-green" alt="License GPL-3.0-or-later"></a>
   <img src="https://img.shields.io/badge/platform-Linux-lightgrey" alt="Platform Linux">
   <img src="https://img.shields.io/badge/Qt-6.8%2B-41cd52" alt="Qt 6.8+">
@@ -22,8 +22,8 @@
 <p align="center">
   <a href="https://github.com/rhodenhenning-commits/filmspind">GitHub repository</a>
   · <a href="https://github.com/rhodenhenning-commits/filmspind/issues">Issues</a>
-  · <a href="CONTRIBUTING.md">Contributing</a>
-  · <a href="CHANGELOG.md">Changelog</a>
+  · <a href="CONTRIBUTING.en.md">Contributing</a>
+  · <a href="CHANGELOG.en.md">Changelog</a>
 </p>
 
 ---
@@ -277,9 +277,9 @@ Requires `cmake`, `ninja`, `linuxdeploy`, and `linuxdeploy-plugin-qt` in `PATH`.
 
 ### Contributing
 
-- [CONTRIBUTING.md](CONTRIBUTING.md) – contribution guidelines and development conventions
-- [SECURITY.md](SECURITY.md) – security reports
-- [CHANGELOG.md](CHANGELOG.md) – release history
+- [CONTRIBUTING.en.md](CONTRIBUTING.en.md) – contribution guidelines and development conventions
+- [SECURITY.en.md](SECURITY.en.md) – security reports
+- [CHANGELOG.en.md](CHANGELOG.en.md) – release history
 
 ---
 
@@ -305,9 +305,12 @@ filmspind/
 ├── packaging/               # Icons (SVG/PNG), .desktop, AppStream XML, Flatpak, AppImage
 ├── .github/                 # CI workflow and issue/PR templates
 ├── docs/                    # Application screenshots
-├── CONTRIBUTING.md          # Contribution guidelines
-├── SECURITY.md              # Security reports
-├── CHANGELOG.md             # Release history
+├── CONTRIBUTING.md          # Contribution guidelines (German)
+├── CONTRIBUTING.en.md       # Contribution guidelines (English)
+├── SECURITY.md              # Security reports (German)
+├── SECURITY.en.md           # Security reports (English)
+├── CHANGELOG.md             # Release history (German)
+├── CHANGELOG.en.md          # Release history (English)
 └── LICENSE.md               # GNU GPL-3.0-or-later
 ```
 
@@ -317,6 +320,6 @@ filmspind/
 
 - **Author & developer:** Henning Rhoden (Henne)
 - **GitHub:** [rhodenhenning-commits/filmspind](https://github.com/rhodenhenning-commits/filmspind)
-- **Contributing & security:** [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md)
+- **Contributing & security:** [CONTRIBUTING.en.md](CONTRIBUTING.en.md) · [SECURITY.en.md](SECURITY.en.md)
 - **License:** **GNU General Public License v3.0 or later** (`GPL-3.0-or-later`) – full license text in [LICENSE.md](LICENSE.md).
 - Charts use **QtCharts** under the GNU GPLv3; optional downloads and metadata use external tools (`yt-dlp`, `ffmpeg`/`ffprobe`, `deno`) under their respective licenses.
