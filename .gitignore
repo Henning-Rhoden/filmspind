@@ -1,4 +1,8 @@
 build*/
+build-ci/
+!build-release/
+build-release/*
+!build-release/filmspind
 AppDir/
 .flatpak-builder/
 repo/
