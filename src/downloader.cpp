@@ -1,5 +1,6 @@
 #include "downloader.hpp"
 #include "app_i18n.hpp"
+#include "downloader_internal.hpp"
 #include "yt_dlp_util.hpp"
 
 #include "importer.hpp"
@@ -24,15 +25,17 @@
 
 namespace {
 
+using DownloaderInternal::extractMeaningfulError;
+using DownloaderInternal::killProcessGroup;
+using DownloaderInternal::kMaxStderrLineChars;
+using DownloaderInternal::kMaxUpdateOutputBytes;
+using DownloaderInternal::terminateProcessGroup;
+using DownloaderInternal::trDl;
 using YtDlpUtil::formatPercent;
 using YtDlpUtil::stripAnsiAndControl;
 
-QString trDl(const char* source) { return AppI18n::tr(source); }
-
 constexpr qsizetype kMaxLineBufferBytes = 64 * 1024;
 constexpr qsizetype kMaxStderrTailLines = 12;
-constexpr qsizetype kMaxStderrLineChars = 400;
-constexpr qsizetype kMaxUpdateOutputBytes = 256 * 1024;
 constexpr int kDownloadKillGraceMs = 2000;
 constexpr int kVersionTimeoutMs = 5000;
 constexpr int kPollIntervalMs = 50;
@@ -50,26 +53,6 @@ void configureProcessGroup(QProcess& proc) {
 #endif
 }
 
-void terminateProcessGroup(QProcess& proc) {
-#ifdef Q_OS_UNIX
-    const qint64 pid = proc.processId();
-    if (pid > 0) {
-        (void)::killpg(static_cast<pid_t>(pid), SIGTERM);
-    }
-#endif
-    proc.terminate();
-}
-
-void killProcessGroup(QProcess& proc) {
-#ifdef Q_OS_UNIX
-    const qint64 pid = proc.processId();
-    if (pid > 0) {
-        (void)::killpg(static_cast<pid_t>(pid), SIGKILL);
-    }
-#endif
-    proc.kill();
-}
-
 bool isWritableExecutableWithDir(const QString& path) {
     if (path.isEmpty() || path.startsWith(QLatin1StringView("/app/"))) {
         return false;
@@ -85,25 +68,6 @@ bool isWritableExecutableWithDir(const QString& path) {
 #else
     return info.isWritable() && QFileInfo(parentDir).isWritable();
 #endif
-}
-
-QString extractMeaningfulError(const QStringList& tail, const QString& fallback) {
-    for (qsizetype i = tail.size() - 1; i >= 0; --i) {
-        const QString line = tail.at(i).trimmed();
-        if (line.startsWith(QLatin1StringView("ERROR:"), Qt::CaseInsensitive)) {
-            const QString clean = line.mid(6).trimmed();
-            if (!clean.isEmpty()) {
-                return clean;
-            }
-        }
-    }
-    for (qsizetype i = tail.size() - 1; i >= 0; --i) {
-        const QString line = tail.at(i).trimmed();
-        if (!line.isEmpty() && !line.startsWith(QLatin1StringView("WARNING:"), Qt::CaseInsensitive)) {
-            return line;
-        }
-    }
-    return fallback;
 }
 
 bool isPathInsideDir(const QString& filePath, const QString& dirPath) {
@@ -371,6 +335,7 @@ QString Downloader::defaultDownloadDirPath() const { return defaultDownloadDir()
 
 QString Downloader::qualityLabel(const QString& quality) const { return labelForQuality(quality); }
 
+#ifdef FILMSPIND_ENABLE_TEST_HOOKS
 void Downloader::setManagedBinDir(const QString& dir) {
     m_managedBinDirOverride = dir.trimmed().isEmpty() ? QString{} : QDir::cleanPath(dir.trimmed());
     m_toolsResolved = false;
@@ -379,6 +344,7 @@ void Downloader::setManagedBinDir(const QString& dir) {
 void Downloader::setUpdateFetcherForTest(UpdateFetcher fetcher) {
     m_updateFetcherForTest = std::move(fetcher);
 }
+#endif
 
 QString Downloader::managedBinDir() const {
     if (!m_managedBinDirOverride.isEmpty()) {

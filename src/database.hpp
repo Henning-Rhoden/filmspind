@@ -108,8 +108,8 @@ class Database {
     [[nodiscard]] QSqlDatabase db() const;
     [[nodiscard]] std::expected<void, QString> exec(const QString& sql, const QVariantList& args = {}) const;
     [[nodiscard]] bool tableExists(const QString& name) const;
-    [[nodiscard]] bool videoColumnExists(const QString& column) const;
-    [[nodiscard]] bool hasRequiredSchemaObjects() const;
+    [[nodiscard]] std::expected<bool, QString> videoColumnExists(const QString& column) const;
+    [[nodiscard]] std::expected<bool, QString> hasRequiredSchemaObjects() const;
     [[nodiscard]] std::expected<void, QString> ensureVideoSourceColumns() const;
     [[nodiscard]] std::expected<void, QString> migrate();
     [[nodiscard]] std::expected<void, QString> migrateToV1();

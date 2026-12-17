@@ -5,6 +5,8 @@
 #include <QFile>
 #include <QSet>
 #include <QSignalSpy>
+#include <QSqlDatabase>
+#include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QUrl>
 #include <catch2/catch_test_macros.hpp>
@@ -464,4 +466,127 @@ TEST_CASE("Library pagination: matchedCount bleibt bei nicht geladenen Zeilen ko
     CHECK(lib.rowCount() == 103);
     CHECK(lib.matchedCount() == 103);
     CHECK_FALSE(lib.hasMore());
+}
+
+TEST_CASE("Library pagination: Seite wird nach Löschen und Playlist-Entfernung aufgefüllt",
+          "[library][pagination]") {
+    QTemporaryDir dir;
+    REQUIRE(dir.isValid());
+    const QString dbPath = dir.filePath("lib.db");
+    const QString thumbDir = dir.filePath("thumbs");
+    qint64 playlistId = 0;
+
+    {
+        Database db;
+        REQUIRE(db.open(dbPath).has_value());
+        QList<ImportItem> items;
+        items.reserve(105);
+        for (int i = 0; i < 105; ++i) {
+            items.push_back(ImportItem{
+                .media = Media{.path = QStringLiteral("/v/%1.mp4").arg(i),
+                               .title = QStringLiteral("Video %1").arg(i),
+                               .channel = QStringLiteral("Kanal"),
+                               .description = QString(),
+                               .hash = QStringLiteral("hash-%1").arg(i),
+                               .duration = 60.0,
+                               .fps = 30.0,
+                               .width = 1280,
+                               .height = 720,
+                               .size = 1024},
+                .oldPathMissing = false,
+            });
+        }
+        const auto sum = db.batchInsert(items);
+        REQUIRE(sum.added == 105);
+        const auto pl = db.createPlaylist(QStringLiteral("Gross"));
+        REQUIRE(pl.has_value());
+        playlistId = *pl;
+        for (qint64 id : sum.insertedIds) {
+            REQUIRE(db.addToPlaylist(playlistId, id).value_or(false));
+        }
+    }
+
+    Library lib;
+    REQUIRE(lib.open(dbPath, thumbDir).has_value());
+    REQUIRE(lib.rowCount() == 100);
+    REQUIRE(lib.matchedCount() == 105);
+    REQUIRE(lib.hasMore());
+
+    // Geladene Zeile löschen -> nächste Zeile rückt nach
+    const qint64 loadedId = lib.get(0).value("id").toLongLong();
+    REQUIRE(lib.deleteVideo(loadedId));
+    CHECK(lib.rowCount() == 100);
+    CHECK(lib.matchedCount() == 104);
+    CHECK(lib.hasMore());
+    QSet<qint64> idsAfterDelete;
+    for (int i = 0; i < lib.rowCount(); ++i) {
+        idsAfterDelete.insert(lib.get(i).value("id").toLongLong());
+    }
+    CHECK(idsAfterDelete.size() == 100);
+    CHECK_FALSE(idsAfterDelete.contains(loadedId));
+
+    // Playlist-Entfernung einer geladenen Zeile füllt die Seite ebenfalls auf
+    lib.setFilter({{"playlist", playlistId}});
+    REQUIRE(lib.rowCount() == 100);
+    REQUIRE(lib.matchedCount() == 104);
+    REQUIRE(lib.hasMore());
+    const qint64 removedId = lib.get(0).value("id").toLongLong();
+    REQUIRE(lib.removeFromPlaylist(playlistId, removedId));
+    CHECK(lib.rowCount() == 100);
+    CHECK(lib.matchedCount() == 103);
+    CHECK(lib.hasMore());
+    QSet<qint64> idsAfterRemove;
+    for (int i = 0; i < lib.rowCount(); ++i) {
+        idsAfterRemove.insert(lib.get(i).value("id").toLongLong());
+    }
+    CHECK(idsAfterRemove.size() == 100);
+    CHECK_FALSE(idsAfterRemove.contains(removedId));
+
+    lib.loadMore();
+    CHECK(lib.rowCount() == 103);
+    CHECK(lib.matchedCount() == 103);
+    CHECK_FALSE(lib.hasMore());
+}
+
+TEST_CASE("Library exportTo meldet Datenbankfehler statt Teil-Export", "[library][export]") {
+    QTemporaryDir dir;
+    REQUIRE(dir.isValid());
+    const QString dbPath = dir.filePath("lib.db");
+    {
+        Database db;
+        REQUIRE(db.open(dbPath).has_value());
+        REQUIRE(db.batchInsert({ImportItem{.media = Media{.path = QStringLiteral("/v/one.mp4"),
+                                                          .title = QStringLiteral("Eins"),
+                                                          .channel = QStringLiteral("Kanal"),
+                                                          .description = QString(),
+                                                          .hash = QStringLiteral("hash-one"),
+                                                          .duration = 60.0,
+                                                          .fps = 30.0,
+                                                          .width = 1280,
+                                                          .height = 720,
+                                                          .size = 1024},
+                                           .oldPathMissing = false}})
+                    .added == 1);
+    }
+
+    Library lib;
+    REQUIRE(lib.open(dbPath, dir.filePath("thumbs")).has_value());
+    REQUIRE(lib.rowCount() == 1);
+
+    {
+        QSqlDatabase raw =
+            QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), QStringLiteral("export_fail_setup"));
+        raw.setDatabaseName(dbPath);
+        REQUIRE(raw.open());
+        QSqlQuery q(raw);
+        REQUIRE(q.exec(QStringLiteral("DROP TABLE tags")));
+        raw.close();
+    }
+    QSqlDatabase::removeDatabase(QStringLiteral("export_fail_setup"));
+
+    QSignalSpy errSpy(&lib, &Library::error);
+    const QString outPath = dir.filePath("export.json");
+    CHECK_FALSE(lib.exportTo(QUrl::fromLocalFile(outPath)));
+    CHECK_FALSE(QFile::exists(outPath));
+    CHECK(errSpy.count() == 1);
 }

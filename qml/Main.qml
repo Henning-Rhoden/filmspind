@@ -235,12 +235,7 @@ ApplicationWindow {
     }
 
     function findRowById(id: int): int {
-        for (let i = 0; i < lib.visibleCount; ++i) {
-            if (Number(lib.get(i).id) === id) {
-                return i
-            }
-        }
-        return -1
+        return lib.indexOfVideo(id)
     }
 
     function openVideoById(id: int): void {

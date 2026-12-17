@@ -56,6 +56,12 @@
     <category>Video</category>
   </categories>
   <releases>
+    <release version="0.6.2" date="2026-12-17">
+      <description>
+        <p>Bug fix release: export now reports database errors instead of silently exporting only the loaded page, deleted library or playlist rows refill the current page and recompute pagination state, QML row lookup uses the C++ hash index, database schema checks propagate errors and verify required objects by list, duplicated helper code was consolidated into internal headers, QML indentation was cleaned up, and downloader test hooks are compiled only in test builds.</p>
+        <p xml:lang="de">Fehlerbehebungsrelease: Der Export meldet Datenbankfehler jetzt, statt still nur die geladene Seite zu exportieren; nach dem Löschen von Bibliotheks- oder Playlist-Zeilen wird die aktuelle Seite aufgefüllt und der Pagination-Zustand neu berechnet; der QML-Zeilen-Lookup nutzt den C++-Hash-Index; Datenbankschema-Prüfungen geben Fehler weiter und prüfen Pflichtobjekte per Liste; doppelter Helfercode wurde in interne Header zusammengeführt; die QML-Einrückung wurde bereinigt; Downloader-Test-Haken werden nur noch in Test-Builds kompiliert.</p>
+      </description>
+    </release>
     <release version="0.6.1" date="2026-12-16">
       <description>
         <p>Bug fix and hardening release: fixes QML placeholder localization and Qt translation selection, tightens control-character filtering and the temporary update-file handling, corrects pagination counts and thumbnail refresh after deletions, and adds full keyboard focus, focus rings, and screen reader metadata to custom controls. Release builds now enable compiler hardening and CI actions are pinned by commit SHA.</p>

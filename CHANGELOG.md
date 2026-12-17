@@ -3,6 +3,25 @@
 Alle nennenswerten Änderungen an **Filmspind** werden in dieser Datei dokumentiert.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) und folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.6.2] - 2026-12-17
+
+### Behoben
+- **Export:** `Library::exportTo()` meldet Datenbankfehler als Fehlermeldung und bricht ab, statt still nur die geladene Seite zu exportieren.
+- **Seitenweises Nachladen:** Nach dem Löschen eines Videos oder dem Entfernen aus einer gefilterten Playlist wird die aktuelle Seite wieder aufgefüllt; `hasMore` wird dabei neu berechnet.
+- **Schneller Zeilen-Lookup:** `Main.qml` nutzt für `findRowById()` jetzt den Hash-Index `Library::indexOfVideo()` statt einer linearen Suche über alle Zeilen.
+- **Datenbankschema-Prüfung:** `videoColumnExists()` und `hasRequiredSchemaObjects()` geben Fehler zurück, statt sie zu verschlucken; die Pflichtobjekte werden als Liste geprüft statt über die feste Zahl 15.
+
+### Geändert
+- **Doppelter Code entfernt:** gemeinsame SQLite-Helfer sind in `src/database_internal.hpp`, gemeinsame Prozess-, Fehler- und Übersetzungshelfer des Downloaders in `src/downloader_internal.hpp` gebündelt.
+- **QML-Einrückung:** die nach dem Aufteilen der Dialoge falsch eingerückten Abschnitte in `VideoDetailBanner`, `VideoDetailTags`, `Settings*Section`, `DownloadToolSection` und `DownloadQueueSection` bereinigt (nur Leerzeichen, kein Verhalten geändert).
+- **Test-Haken:** `setManagedBinDir()` und `setUpdateFetcherForTest()` werden nur noch in Test-Builds über `FILMSPIND_ENABLE_TEST_HOOKS` kompiliert und fehlen im Release-Binary.
+- **Dokumentation & Metadaten:** Version auf `0.6.2` angehoben; `README.md`, `README.en.md`, `AGENTS.md`, AppStream-Metadaten, Bug-Report-Vorlage und dieser Changelog aktualisiert. Der About-Dialog zeigt die Version automatisch aus `appVersion`.
+
+### Tests
+- Neuer Test prüft, dass alle `AppI18n::tr`-, `trLib`-, `trDl`-, `trDownloader`- und `formatSqlError`-Texte aus `src/*.cpp` im Wörterbuch stehen.
+- Neuer Test für `batchInsert` mit getauschter Datei am gleichen Pfad.
+- Neue Tests für das Auffüllen der Seite nach Löschen/Playlist-Entfernung und für den `exportTo`-Fehlerfall.
+
 ## [0.6.1] - 2026-12-16
 
 ### Behoben

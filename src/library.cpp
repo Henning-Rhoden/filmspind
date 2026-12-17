@@ -389,6 +389,32 @@ void Library::refreshMatchedCount() {
         m_matchedCount = *countRes;
         emit matchedCountChanged();
     }
+    const bool nextHasMore = m_matchedCount > static_cast<int>(m_rows.size());
+    if (m_hasMore != nextHasMore) {
+        m_hasMore = nextHasMore;
+        emit hasMoreChanged();
+    }
+}
+
+void Library::refillLoadedPage() {
+    if (!m_db.isOpen() || !m_hasMore) {
+        return;
+    }
+    auto res = m_db.queryVideos(m_filter, 1, static_cast<int>(m_rows.size()));
+    if (!res) {
+        emit error(res.error());
+        return;
+    }
+    if (res->isEmpty()) {
+        return;
+    }
+    const QVariantMap rowData = res->first();
+    const int row = static_cast<int>(m_rows.size());
+    beginInsertRows({}, row, row);
+    m_rowIndex.insert(rowData.value("id").toLongLong(), row);
+    m_rows.push_back(rowData);
+    endInsertRows();
+    emit visibleCountChanged();
 }
 
 void Library::loadMore() {
@@ -837,6 +863,7 @@ bool Library::removeFromPlaylist(qint64 playlist, qint64 video) {
             rebuildRowIndex();
             endRemoveRows();
             emit visibleCountChanged();
+            refillLoadedPage();
         }
         refreshMatchedCount();
     }
@@ -942,6 +969,7 @@ bool Library::deleteVideo(qint64 id) {
         rebuildRowIndex();
         endRemoveRows();
         emit visibleCountChanged();
+        refillLoadedPage();
     }
     refreshMatchedCount();
     reloadStats();

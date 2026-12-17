@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <code>Version 0.6.1</code> · <code>GNU GPL-3.0-or-later</code> · <code>C++23</code> · <code>Qt 6.8+</code> · <code>SQLite FTS5</code> · <code>Linux</code>
+  <code>Version 0.6.2</code> · <code>GNU GPL-3.0-or-later</code> · <code>C++23</code> · <code>Qt 6.8+</code> · <code>SQLite FTS5</code> · <code>Linux</code>
 </p>
 
 <p align="center">

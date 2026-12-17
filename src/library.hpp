@@ -108,6 +108,7 @@ class Library : public QAbstractListModel {
     Q_INVOKABLE QVariantList timeline() const;
     Q_INVOKABLE QVariantMap byId(qint64 id) const;
     Q_INVOKABLE QVariantMap get(int row) const { return m_rows.value(row); }
+    Q_INVOKABLE int indexOfVideo(qint64 id) const;
 
     Q_INVOKABLE QString color(const QString& tag) const;
     Q_INVOKABLE bool setColor(const QString& tag, const QString& color);
@@ -165,7 +166,6 @@ class Library : public QAbstractListModel {
   private:
     static int roleForField(QByteArrayView name);
     static constexpr int kPageSize = 100;
-    [[nodiscard]] int indexOfVideo(qint64 id) const;
     void rebuildRowIndex();
     [[nodiscard]] bool computePlaylistFiltered() const;
     void updatePlaylistFiltered();
@@ -179,6 +179,7 @@ class Library : public QAbstractListModel {
     void reloadChannels();
     void reloadColors();
     void refreshMatchedCount();
+    void refillLoadedPage();
     void reloadAllMeta();
     void refreshSingleRow(qint64 id);
     void onBatchReady(const QList<ImportItem>& items);

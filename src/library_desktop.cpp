@@ -23,7 +23,11 @@ bool Library::exportTo(const QUrl& file) {
     }
     const QFileInfo info(path);
     auto allRows = m_db.queryVideos(m_filter);
-    const QList<QVariantMap>& exportRows = allRows ? *allRows : m_rows;
+    if (!allRows) {
+        emit error(trLib("Could not load videos for export: ") + allRows.error());
+        return false;
+    }
+    const QList<QVariantMap>& exportRows = *allRows;
     const auto bytes = serialize(exportRows, info.suffix());
     if (!bytes) {
         emit error(bytes.error());

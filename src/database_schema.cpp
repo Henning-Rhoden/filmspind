@@ -1,43 +1,21 @@
 #include "app_i18n.hpp"
 #include "database.hpp"
+#include "database_internal.hpp"
 
 #include <QDebug>
 #include <QFileInfo>
 #include <QRegularExpression>
+#include <QSet>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <algorithm>
+#include <array>
 
 namespace {
 
-QString formatSqlError(const QString& context, const QSqlError& error) {
-    const QString ctx = AppI18n::tr(context);
-    const QString detail = error.text().trimmed();
-    qWarning() << ctx << ':' << detail;
-    return detail.isEmpty() ? ctx : (ctx + " (" + detail + ")");
-}
-
-struct ScopedTransaction {
-    QSqlDatabase database;
-    bool active{false};
-    bool committed{false};
-    explicit ScopedTransaction(QSqlDatabase db) : database(std::move(db)) { active = database.transaction(); }
-    ~ScopedTransaction() {
-        if (active && !committed && !database.rollback()) {
-            qWarning() << "Rollback failed:" << database.lastError().text();
-        }
-    }
-    ScopedTransaction(const ScopedTransaction&) = delete;
-    ScopedTransaction& operator=(const ScopedTransaction&) = delete;
-    bool commit() {
-        if (!active)
-            return false;
-        committed = database.commit();
-        if (committed)
-            active = false;
-        return committed;
-    }
-};
+using DatabaseInternal::formatSqlError;
+using DatabaseInternal::isValidHexColor;
+using DatabaseInternal::ScopedTransaction;
 
 QString uniquePlaylistName(const QString& base, QSet<QString>& usedNorms) {
     QString candidate = base.trimmed();
@@ -58,20 +36,23 @@ QString uniquePlaylistName(const QString& base, QSet<QString>& usedNorms) {
     }
 }
 
-bool isValidHexColor(const QString& color) {
-    static const QRegularExpression re(QStringLiteral(R"(\A#[0-9a-fA-F]{6}\z)"));
-    return re.match(color).hasMatch();
-}
-
 } // namespace
 
 std::expected<void, QString> Database::ensureVideoSourceColumns() const {
-    if (!videoColumnExists(QStringLiteral("video_id"))) {
+    auto hasVideoId = videoColumnExists(QStringLiteral("video_id"));
+    if (!hasVideoId) {
+        return std::unexpected(hasVideoId.error());
+    }
+    if (!*hasVideoId) {
         if (auto res = exec("ALTER TABLE videos ADD COLUMN video_id TEXT NOT NULL DEFAULT ''"); !res) {
             return res;
         }
     }
-    if (!videoColumnExists(QStringLiteral("source_url"))) {
+    auto hasSourceUrl = videoColumnExists(QStringLiteral("source_url"));
+    if (!hasSourceUrl) {
+        return std::unexpected(hasSourceUrl.error());
+    }
+    if (!*hasSourceUrl) {
         if (auto res = exec("ALTER TABLE videos ADD COLUMN source_url TEXT NOT NULL DEFAULT ''"); !res) {
             return res;
         }
@@ -196,7 +177,11 @@ std::expected<void, QString> Database::createIndexesAndFts(bool rebuildFts) cons
         " INSERT INTO fts(rowid, title, channel, description)"
         " VALUES(new.id, new.title, new.channel, new.description); END",
     };
-    if (videoColumnExists(QStringLiteral("video_id"))) {
+    auto hasVideoId = videoColumnExists(QStringLiteral("video_id"));
+    if (!hasVideoId) {
+        return std::unexpected(hasVideoId.error());
+    }
+    if (*hasVideoId) {
         statements.prepend(
             "CREATE INDEX IF NOT EXISTS idx_videos_video_id ON videos(video_id) WHERE video_id <> ''");
     }
@@ -213,20 +198,49 @@ std::expected<void, QString> Database::createIndexesAndFts(bool rebuildFts) cons
     return {};
 }
 
-bool Database::hasRequiredSchemaObjects() const {
-    if (!videoColumnExists(QStringLiteral("video_id")) || !videoColumnExists(QStringLiteral("source_url"))) {
-        return false;
+std::expected<bool, QString> Database::hasRequiredSchemaObjects() const {
+    for (const char* column : {"video_id", "source_url"}) {
+        auto exists = videoColumnExists(QString::fromLatin1(column));
+        if (!exists) {
+            return std::unexpected(exists.error());
+        }
+        if (!*exists) {
+            return false;
+        }
     }
+    struct SchemaObject {
+        const char* type;
+        const char* name;
+    };
+    static constexpr std::array<SchemaObject, 15> kRequired{{
+        {"index", "idx_tags_norm"},
+        {"index", "idx_tags_video"},
+        {"index", "idx_videos_channel"},
+        {"index", "idx_videos_imported"},
+        {"index", "idx_videos_video_id"},
+        {"index", "idx_items_playlist_pos"},
+        {"table", "videos"},
+        {"table", "tags"},
+        {"table", "colors"},
+        {"table", "playlists"},
+        {"table", "items"},
+        {"table", "fts"},
+        {"trigger", "videos_ai"},
+        {"trigger", "videos_ad"},
+        {"trigger", "videos_au"},
+    }};
     QSqlQuery q(db());
-    if (!q.exec("SELECT count(*) FROM sqlite_master WHERE"
-                " (type='index' AND name IN ('idx_tags_norm', 'idx_tags_video', 'idx_videos_channel',"
-                " 'idx_videos_imported', 'idx_videos_video_id', 'idx_items_playlist_pos'))"
-                " OR (type='table' AND name IN ('videos', 'tags', 'colors', 'playlists', 'items', 'fts'))"
-                " OR (type='trigger' AND name IN ('videos_ai', 'videos_ad', 'videos_au'))") ||
-        !q.next()) {
-        return false;
+    if (!q.exec("SELECT type, name FROM sqlite_master")) {
+        return std::unexpected(formatSqlError("Could not read database schema", q.lastError()));
     }
-    return q.value(0).toInt() == 15;
+    QSet<QString> present;
+    while (q.next()) {
+        present.insert(q.value(0).toString() + QLatin1Char(':') + q.value(1).toString());
+    }
+    return std::ranges::all_of(kRequired, [&present](const SchemaObject& object) {
+        return present.contains(QString::fromLatin1(object.type) + QLatin1Char(':') +
+                                QString::fromLatin1(object.name));
+    });
 }
 
 std::expected<void, QString> Database::migrate() {
@@ -265,7 +279,11 @@ std::expected<void, QString> Database::migrate() {
         }
     }
     // Nur bei fehlenden Objekten schreiben (hält Read-only-Datenbanken schreibfrei)
-    if (hasRequiredSchemaObjects()) {
+    auto schemaOk = hasRequiredSchemaObjects();
+    if (!schemaOk) {
+        return std::unexpected(schemaOk.error());
+    }
+    if (*schemaOk) {
         return {};
     }
     for (const char* core : {"videos", "tags", "colors", "playlists", "items"}) {

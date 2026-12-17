@@ -1,5 +1,6 @@
 #include "database.hpp"
 #include "app_i18n.hpp"
+#include "database_internal.hpp"
 
 #include <QDate>
 #include <QDebug>
@@ -21,45 +22,9 @@ constexpr const char* kSelectVideoPrefix =
     " (SELECT group_concat(t, ', ') FROM (SELECT t FROM tags WHERE video=v.id ORDER BY t_norm)) AS tags"
     " FROM videos v";
 
-QString formatSqlError(const QString& context, const QSqlError& error) {
-    const QString ctx = AppI18n::tr(context);
-    const QString detail = error.text().trimmed();
-    qWarning() << ctx << ':' << detail;
-    return detail.isEmpty() ? ctx : (ctx + " (" + detail + ")");
-}
-
-bool isValidHexColor(const QString& color) {
-    static const QRegularExpression re(QStringLiteral(R"(\A#[0-9a-fA-F]{6}\z)"));
-    return re.match(color).hasMatch();
-}
-
-struct ScopedTransaction {
-    QSqlDatabase database;
-    bool active{false};
-    bool committed{false};
-
-    explicit ScopedTransaction(QSqlDatabase db) : database(std::move(db)) { active = database.transaction(); }
-    ~ScopedTransaction() {
-        if (active && !committed) {
-            if (!database.rollback()) {
-                qWarning() << "Rollback failed:" << database.lastError().text();
-            }
-        }
-    }
-    ScopedTransaction(const ScopedTransaction&) = delete;
-    ScopedTransaction& operator=(const ScopedTransaction&) = delete;
-
-    bool commit() {
-        if (!active) {
-            return false;
-        }
-        committed = database.commit();
-        if (committed) {
-            active = false;
-        }
-        return committed;
-    }
-};
+using DatabaseInternal::formatSqlError;
+using DatabaseInternal::isValidHexColor;
+using DatabaseInternal::ScopedTransaction;
 
 } // namespace
 
@@ -136,10 +101,10 @@ bool Database::tableExists(const QString& name) const {
     return q.exec() && q.next();
 }
 
-bool Database::videoColumnExists(const QString& column) const {
+std::expected<bool, QString> Database::videoColumnExists(const QString& column) const {
     QSqlQuery q(db());
     if (!q.exec("PRAGMA table_info(videos)")) {
-        return false;
+        return std::unexpected(formatSqlError("Could not read database schema", q.lastError()));
     }
     while (q.next()) {
         if (q.value(1).toString() == column) {

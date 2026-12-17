@@ -1,5 +1,6 @@
 #include "app_i18n.hpp"
 #include "downloader.hpp"
+#include "downloader_internal.hpp"
 #include "yt_dlp_util.hpp"
 
 #include "media.hpp"
@@ -24,11 +25,15 @@
 
 namespace {
 
+using DownloaderInternal::extractMeaningfulError;
+using DownloaderInternal::killProcessGroup;
+using DownloaderInternal::kMaxStderrLineChars;
+using DownloaderInternal::kMaxUpdateOutputBytes;
+using DownloaderInternal::terminateProcessGroup;
+using DownloaderInternal::trDl;
 using YtDlpUtil::formatPercent;
 using YtDlpUtil::stripAnsiAndControl;
 
-constexpr qsizetype kMaxStderrLineChars = 400;
-constexpr qsizetype kMaxUpdateOutputBytes = 256 * 1024;
 constexpr qint64 kMaxChecksumBytes = 1024 * 1024;
 constexpr qint64 kMinBinaryBytes = 64 * 1024;
 constexpr qint64 kMaxBinaryBytes = 100 * 1024 * 1024;
@@ -37,26 +42,6 @@ constexpr int kMetadataReplyTimeoutMs = 30000;
 constexpr int kBinaryReplyTimeoutMs = 180000;
 constexpr const char* kLatestReleaseUrl = "https://github.com/yt-dlp/yt-dlp/releases/latest";
 
-QString trDl(const char* source) { return AppI18n::tr(source); }
-
-QString extractMeaningfulError(const QStringList& tail, const QString& fallback) {
-    for (qsizetype i = tail.size() - 1; i >= 0; --i) {
-        const QString line = tail.at(i).trimmed();
-        if (line.startsWith(QLatin1StringView("ERROR:"), Qt::CaseInsensitive)) {
-            const QString clean = line.mid(6).trimmed();
-            if (!clean.isEmpty())
-                return clean;
-        }
-    }
-    for (qsizetype i = tail.size() - 1; i >= 0; --i) {
-        const QString line = tail.at(i).trimmed();
-        if (!line.isEmpty() && !line.startsWith(QLatin1StringView("WARNING:"), Qt::CaseInsensitive)) {
-            return line;
-        }
-    }
-    return fallback;
-}
-
 QNetworkRequest makeUpdateRequest(const QUrl& url) {
     QNetworkRequest req(url);
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
@@ -64,24 +49,6 @@ QNetworkRequest makeUpdateRequest(const QUrl& url) {
                   QStringLiteral("Filmspind/") + QStringLiteral(FILMSPIND_VERSION));
     req.setRawHeader("Accept", "*/*");
     return req;
-}
-
-void terminateProcessGroup(QProcess& proc) {
-#ifdef Q_OS_UNIX
-    const qint64 pid = proc.processId();
-    if (pid > 0)
-        (void)::killpg(static_cast<pid_t>(pid), SIGTERM);
-#endif
-    proc.terminate();
-}
-
-void killProcessGroup(QProcess& proc) {
-#ifdef Q_OS_UNIX
-    const qint64 pid = proc.processId();
-    if (pid > 0)
-        (void)::killpg(static_cast<pid_t>(pid), SIGKILL);
-#endif
-    proc.kill();
 }
 
 } // namespace
@@ -242,6 +209,7 @@ void Downloader::startManagedUpdate() {
     }
     setUpdateState(true, trDl("Checking latest yt-dlp version …"), QStringLiteral("info"), -1.0);
 
+#ifdef FILMSPIND_ENABLE_TEST_HOOKS
     if (m_updateFetcherForTest) {
         const std::uint64_t gen = m_updateGeneration;
         m_updateFetcherForTest(binDir, [this, gen](std::expected<FetchedYtDlpRelease, QString> fetched) {
@@ -255,6 +223,7 @@ void Downloader::startManagedUpdate() {
         });
         return;
     }
+#endif
 
     ensureNetworkManager();
     fetchReleaseTag();

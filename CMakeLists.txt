@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(Filmspind VERSION 0.6.1 LANGUAGES CXX)
+project(Filmspind VERSION 0.6.2 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -50,6 +50,7 @@ qt_add_library(filmspind_core STATIC
     src/media.cpp
     src/export.cpp
     src/database.hpp
+    src/database_internal.hpp
     src/database.cpp
     src/database_schema.cpp
     src/importer.hpp
@@ -60,6 +61,7 @@ qt_add_library(filmspind_core STATIC
     src/library.cpp
     src/library_desktop.cpp
     src/downloader.hpp
+    src/downloader_internal.hpp
     src/downloader.cpp
     src/downloader_update.cpp
     src/yt_dlp_util.hpp
@@ -269,6 +271,10 @@ if(BUILD_TESTING)
             tests/test_downloader.cpp
             tests/test_i18n.cpp
         )
+        target_compile_definitions(filmspind_tests PRIVATE
+            FILMSPIND_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+        )
+        target_compile_definitions(filmspind_core PUBLIC FILMSPIND_ENABLE_TEST_HOOKS)
         target_link_libraries(filmspind_tests PRIVATE
             filmspind_core
             Qt6::Core

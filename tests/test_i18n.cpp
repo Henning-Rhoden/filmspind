@@ -3,11 +3,47 @@
 #include "library.hpp"
 #include "yt_dlp_util.hpp"
 
+#include <QDir>
+#include <QFile>
+#include <QRegularExpression>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <catch2/catch_test_macros.hpp>
 
 namespace {
+
+QSet<QString> translationKeysFromSource(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    const QString text = QString::fromUtf8(file.readAll());
+    static const QRegularExpression re(
+        QStringLiteral(R"re(\{\s*QStringLiteral\(\s*"((?:[^"\\]|\\.)*)"\s*\)\s*,)re"));
+    QSet<QString> keys;
+    auto it = re.globalMatch(text);
+    while (it.hasNext()) {
+        keys.insert(it.next().captured(1));
+    }
+    return keys;
+}
+
+QSet<QString> usedSourceStrings(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    const QString text = QString::fromUtf8(file.readAll());
+    static const QRegularExpression re(QStringLiteral(
+        R"re(\b(?:AppI18n::tr|trLib|trDl|trDownloader|formatSqlError)\(\s*(?:QStringLiteral\(\s*)?"((?:[^"\\]|\\.)*)")re"));
+    QSet<QString> used;
+    auto it = re.globalMatch(text);
+    while (it.hasNext()) {
+        used.insert(it.next().captured(1));
+    }
+    return used;
+}
 
 struct ScopedLanguage {
     QString previous;
@@ -185,4 +221,29 @@ TEST_CASE("YtDlpUtil helpers: ANSI stripping and localized percent formatting", 
 
     AppI18n::setLanguage(QStringLiteral("en"));
     CHECK(YtDlpUtil::formatPercent(0.5) == QStringLiteral("50%"));
+}
+
+TEST_CASE("AppI18n deckt alle C++-Texte ab", "[i18n]") {
+    const QString sourceDir = QStringLiteral(FILMSPIND_SOURCE_DIR);
+    const QString i18nPath = sourceDir + QStringLiteral("/src/app_i18n.cpp");
+    const QSet<QString> keys = translationKeysFromSource(i18nPath);
+    REQUIRE_FALSE(keys.isEmpty());
+
+    const QString srcDir = sourceDir + QStringLiteral("/src");
+    const QStringList files = QDir(srcDir).entryList({QStringLiteral("*.cpp")}, QDir::Files);
+    REQUIRE_FALSE(files.isEmpty());
+
+    QStringList missing;
+    for (const QString& name : files) {
+        const QSet<QString> used = usedSourceStrings(srcDir + QStringLiteral("/") + name);
+        for (const QString& key : used) {
+            if (!keys.contains(key)) {
+                missing << (name + QStringLiteral(": ") + key);
+            }
+        }
+    }
+    if (!missing.isEmpty()) {
+        INFO("Fehlende Übersetzungen:\\n" << missing.join('\n').toStdString());
+    }
+    CHECK(missing.isEmpty());
 }

@@ -88,8 +88,10 @@ class Downloader : public QAbstractListModel {
         ImportedVideoIdRole,
     };
 
+#ifdef FILMSPIND_ENABLE_TEST_HOOKS
     using UpdateFetchCallback = std::function<void(std::expected<FetchedYtDlpRelease, QString>)>;
     using UpdateFetcher = std::function<void(const QString& managedBinDir, UpdateFetchCallback done)>;
+#endif
 
     explicit Downloader(Library* library = nullptr, QObject* parent = nullptr);
     ~Downloader() override;
@@ -149,9 +151,11 @@ class Downloader : public QAbstractListModel {
 
     void stopAndWait();
 
-    // Test-Hooks (nicht für QML exponiert)
+#ifdef FILMSPIND_ENABLE_TEST_HOOKS
+    // Test-Hooks (nicht für QML exponiert, nur in Test-Builds kompiliert)
     void setManagedBinDir(const QString& dir);
     void setUpdateFetcherForTest(UpdateFetcher fetcher);
+#endif
 
     // Reine Hilfsfunktionen (auch direkt durch Unit-Tests abgedeckt)
     [[nodiscard]] static std::expected<ParsedYouTubeUrl, QString> parseYouTubeUrl(const QString& raw);
@@ -281,7 +285,9 @@ class Downloader : public QAbstractListModel {
     QPointer<QNetworkReply> m_activeReply;
     std::unique_ptr<QFile> m_updateTempFile;
     QString m_updateTempPath{};
+#ifdef FILMSPIND_ENABLE_TEST_HOOKS
     UpdateFetcher m_updateFetcherForTest{};
+#endif
 
     std::jthread m_probeThread;
     std::jthread m_installThread;

@@ -569,3 +569,23 @@ TEST_CASE("Database Pagination: queryVideos limit/offset und countVideos", "[dat
     REQUIRE(alphaPage.has_value());
     REQUIRE(alphaPage->size() == 10);
 }
+
+TEST_CASE("Database batchInsert: getauschte Datei am gleichen Pfad bleibt Duplikat",
+          "[database][batchInsert]") {
+    Database db;
+    REQUIRE(db.open(":memory:").has_value());
+    REQUIRE(db.batchInsert({makeItem("/v/same.mp4", "hash-alt", "Alter Titel")}).added == 1);
+
+    const auto second = db.batchInsert({makeItem("/v/same.mp4", "hash-neu", "Neuer Titel")});
+    CHECK(second.added == 0);
+    CHECK(second.duplicates == 1);
+    CHECK(second.moved == 0);
+    CHECK(second.errors == 0);
+
+    VideoFilter all;
+    const auto rows = db.queryVideos(all);
+    REQUIRE(rows.has_value());
+    REQUIRE(rows->size() == 1);
+    CHECK(rows->at(0).value("title").toString() == QStringLiteral("Alter Titel"));
+    CHECK(rows->at(0).value("hash").toString() == QStringLiteral("hash-alt"));
+}
