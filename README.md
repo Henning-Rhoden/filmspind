@@ -138,22 +138,31 @@ Weitere Build-, Test- und Paketierungsbefehle stehen im Abschnitt [Entwicklung](
 > **Hinweis:** Die Screenshots zeigen Filmspind 0.7.0 mit einer Demo-Bibliothek aus fiktiven Einträgen.
 
 <p align="center">
-  <img src="docs/screenshot-main.png" alt="Filmspind Hauptansicht mit Sidebar und 16:9-Kartenraster" width="800">
+  <img src="docs/screenshot-main.png" alt="Filmspind Hauptansicht mit Sidebar und 16:9-Kartenraster" width="860">
 </p>
 
 <p align="center">
-  <img src="docs/screenshot-list.png" alt="Kompakte Listenansicht mit Auflösung, Dateigröße, Tags und Bewertung" width="400">
-  <img src="docs/screenshot-detail.png" alt="Video-Detaildialog mit 16:9-Banner, Navigation und Metadaten" width="400">
+  <img src="docs/screenshot-list.png" alt="Kompakte Listenansicht mit Auflösung, Dateigröße, Tags und Bewertung" width="860">
 </p>
 
 <p align="center">
-  <img src="docs/screenshot-downloads.png" alt="Download-Dialog mit URL-Eingabe, Qualität, Ziel-Playlist und Warteschlange" width="400">
-  <img src="docs/screenshot-stats.png" alt="Statistiken mit KPI-Karten, Kanälen, Tag-Wolke und Zeitreihe" width="400">
+  <img src="docs/screenshot-detail.png" alt="Video-Detaildialog mit 16:9-Banner, Navigation und Metadaten" width="860">
 </p>
 
 <p align="center">
-  <img src="docs/screenshot-settings.png" alt="Einstellungen für Ansicht, Kartendichte, Downloads, yt-dlp-Update und Thumbnail-Cache" width="400">
-  <img src="docs/screenshot-about.png" alt="Über-Filmspind-Dialog mit Version, Autor, Lizenz und Funktionen" width="400">
+  <img src="docs/screenshot-downloads.png" alt="Download-Dialog mit URL-Eingabe, Qualität, Ziel-Playlist und Warteschlange" width="860">
+</p>
+
+<p align="center">
+  <img src="docs/screenshot-stats.png" alt="Statistiken mit KPI-Karten, Kanälen, Tag-Wolke und Zeitreihe" width="860">
+</p>
+
+<p align="center">
+  <img src="docs/screenshot-settings.png" alt="Einstellungen für Ansicht, Kartendichte, Downloads, yt-dlp-Update und Thumbnail-Cache" width="860">
+</p>
+
+<p align="center">
+  <img src="docs/screenshot-about.png" alt="Über-Filmspind-Dialog mit Version, Autor, Lizenz und Funktionen" width="860">
 </p>
 
 ---
