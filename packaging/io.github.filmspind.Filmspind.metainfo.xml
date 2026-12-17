@@ -37,6 +37,10 @@
       <li xml:lang="de">Rekursiver Import mit Metadaten via ffprobe und yt-dlp .info.json</li>
       <li>SQLite library with FTS5 full-text search (diacritic-insensitive, prefix)</li>
       <li xml:lang="de">SQLite-Bibliothek mit FTS5-Volltextsuche (diakritik-insensitiv, Prefix)</li>
+      <li>Sidebar views and filters always in sync with a single filter state</li>
+      <li xml:lang="de">Sidebar-Ansichten und Filter immer synchron mit einem gemeinsamen Filterzustand</li>
+      <li>Faster filtering through database indexes for watched status and rating</li>
+      <li xml:lang="de">Schnellere Filterung durch Datenbank-Indizes für Gesehen-Status und Bewertung</li>
       <li>Colored tags with global management, merging, and autocomplete</li>
       <li xml:lang="de">Farbige Tags mit globaler Verwaltung, Zusammenführen und Autocomplete</li>
       <li>Local sortable playlists, 5-star ratings, and watched status</li>
@@ -60,6 +64,12 @@
     <category>Video</category>
   </categories>
   <releases>
+    <release version="0.6.3" date="2026-12-17">
+      <description>
+        <p>Maintenance and optimization release: filter state now lives in one place so sidebar views and filter choices cannot diverge, the header counter shows all matching videos instead of only loaded pages, page queries return the total match count in one database round trip, and schema v3 adds indexes for watched status and rating. Pagination and deletion flows use the combined count, with QML and database tests covering the new behavior.</p>
+        <p xml:lang="de">Wartungs- und Optimierungsrelease: Der Filterzustand liegt jetzt an einer Stelle, damit Sidebar-Ansichten und Filterauswahl nicht mehr auseinanderlaufen; der Kopfzeilen-Zähler zeigt alle Treffer statt nur geladener Seiten; Seitenabfragen liefern die Gesamtzahl in einer Datenbankabfrage; Schema v3 ergänzt Indizes für Gesehen-Status und Bewertung. Pagination und Löschabläufe nutzen die kombinierte Zählung; QML- und Datenbanktests decken das neue Verhalten ab.</p>
+      </description>
+    </release>
     <release version="0.6.2" date="2026-12-17">
       <description>
         <p>Bug fix release: export now reports database errors instead of silently exporting only the loaded page, deleted library or playlist rows refill the current page and recompute pagination state, QML row lookup uses the C++ hash index, database schema checks propagate errors and verify required objects by list, duplicated helper code was consolidated into internal headers, QML indentation was cleaned up, and downloader test hooks are compiled only in test builds. The URL field in the YouTube downloads popup now offers a right-click Paste menu, and a live progress card with percentage, speed, and an animated bar shows the current download above the queue. Starting playback now marks the video as watched automatically. Sidebar views and status/rating filters no longer conflict: selecting a sidebar view resets conflicting filter choices, and manually choosing a conflicting filter clears the sidebar view.</p>

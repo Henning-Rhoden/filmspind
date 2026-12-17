@@ -58,7 +58,7 @@ struct BatchSummary {
 
 class Database {
   public:
-    static constexpr int kSchemaVersion = 2;
+    static constexpr int kSchemaVersion = 3;
     static const QList<QByteArray>& videoFields();
 
     Database();
@@ -70,8 +70,11 @@ class Database {
     void close();
     [[nodiscard]] bool isOpen() const;
 
+    // Optional totalCount: receives the total number of matching rows when the query returns
+    // at least one row. Callers handle empty results themselves (e.g. total = 0 at offset 0
+    // or total = loaded rows when a refill returns no next row).
     [[nodiscard]] std::expected<QList<QVariantMap>, QString>
-    queryVideos(const VideoFilter& filter, int limit = -1, int offset = 0) const;
+    queryVideos(const VideoFilter& filter, int limit = -1, int offset = 0, int* totalCount = nullptr) const;
     [[nodiscard]] std::expected<int, QString> countVideos(const VideoFilter& filter) const;
     [[nodiscard]] std::expected<QVariantMap, QString> videoById(qint64 id) const;
     [[nodiscard]] std::expected<LibraryStats, QString> stats() const;
@@ -114,6 +117,7 @@ class Database {
     [[nodiscard]] std::expected<void, QString> migrate();
     [[nodiscard]] std::expected<void, QString> migrateToV1();
     [[nodiscard]] std::expected<void, QString> migrateToV2();
+    [[nodiscard]] std::expected<void, QString> migrateToV3();
     [[nodiscard]] std::expected<void, QString> createSchemaV1Tables(bool asNew) const;
     [[nodiscard]] std::expected<void, QString> createIndexesAndFts(bool rebuildFts) const;
     [[nodiscard]] std::expected<void, QString> pruneOrphanColors() const;

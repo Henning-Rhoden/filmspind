@@ -350,7 +350,8 @@ void Library::reload() {
     if (!m_db.isOpen()) {
         return;
     }
-    auto res = m_db.queryVideos(m_filter, kPageSize + 1, 0);
+    int totalCount = 0;
+    auto res = m_db.queryVideos(m_filter, kPageSize + 1, 0, &totalCount);
     if (!res) {
         emit error(res.error());
         return;
@@ -372,10 +373,8 @@ void Library::reload() {
         m_hasMore = nextHasMore;
         emit hasMoreChanged();
     }
-    auto countRes = m_db.countVideos(m_filter);
-    const int nextMatched = countRes ? *countRes : static_cast<int>(m_rows.size());
-    if (m_matchedCount != nextMatched) {
-        m_matchedCount = nextMatched;
+    if (m_matchedCount != totalCount) {
+        m_matchedCount = totalCount;
         emit matchedCountChanged();
     }
 }
@@ -397,24 +396,41 @@ void Library::refreshMatchedCount() {
 }
 
 void Library::refillLoadedPage() {
-    if (!m_db.isOpen() || !m_hasMore) {
+    if (!m_db.isOpen()) {
         return;
     }
-    auto res = m_db.queryVideos(m_filter, 1, static_cast<int>(m_rows.size()));
+    if (!m_hasMore) {
+        const int nextMatched = static_cast<int>(m_rows.size());
+        if (m_matchedCount != nextMatched) {
+            m_matchedCount = nextMatched;
+            emit matchedCountChanged();
+        }
+        return;
+    }
+    const int offset = static_cast<int>(m_rows.size());
+    int totalCount = offset;
+    auto res = m_db.queryVideos(m_filter, 1, offset, &totalCount);
     if (!res) {
         emit error(res.error());
         return;
     }
-    if (res->isEmpty()) {
-        return;
+    if (!res->isEmpty()) {
+        const QVariantMap rowData = res->first();
+        beginInsertRows({}, offset, offset);
+        m_rowIndex.insert(rowData.value("id").toLongLong(), offset);
+        m_rows.push_back(rowData);
+        endInsertRows();
+        emit visibleCountChanged();
     }
-    const QVariantMap rowData = res->first();
-    const int row = static_cast<int>(m_rows.size());
-    beginInsertRows({}, row, row);
-    m_rowIndex.insert(rowData.value("id").toLongLong(), row);
-    m_rows.push_back(rowData);
-    endInsertRows();
-    emit visibleCountChanged();
+    if (m_matchedCount != totalCount) {
+        m_matchedCount = totalCount;
+        emit matchedCountChanged();
+    }
+    const bool nextHasMore = totalCount > static_cast<int>(m_rows.size());
+    if (m_hasMore != nextHasMore) {
+        m_hasMore = nextHasMore;
+        emit hasMoreChanged();
+    }
 }
 
 void Library::loadMore() {
@@ -864,8 +880,9 @@ bool Library::removeFromPlaylist(qint64 playlist, qint64 video) {
             endRemoveRows();
             emit visibleCountChanged();
             refillLoadedPage();
+        } else {
+            refreshMatchedCount();
         }
-        refreshMatchedCount();
     }
     setStatus(trLib("Removed from playlist."));
     return true;
@@ -970,8 +987,9 @@ bool Library::deleteVideo(qint64 id) {
         endRemoveRows();
         emit visibleCountChanged();
         refillLoadedPage();
+    } else {
+        refreshMatchedCount();
     }
-    refreshMatchedCount();
     reloadStats();
     reloadColors();
     reloadTags();

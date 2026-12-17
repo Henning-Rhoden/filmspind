@@ -26,10 +26,11 @@ Dialog {
         L10n.t("Lokale, sortierbare Playlists", "Local sortable playlists"),
         L10n.t("5-Sterne-Bewertung & Gesehen-Status (auto beim Abspielen)",
                 "5-star ratings & watched status (automatic on playback)"),
-        L10n.t("Konfliktfreie Sidebar-Ansichten & Filter", "Conflict-free sidebar views & filters"),
+        L10n.t("Sidebar-Ansichten & Filter immer synchron", "Sidebar views & filters always in sync"),
         L10n.t("Statistiken, Tag-Wolke & Zeitreihe", "Statistics, tag cloud & timeline"),
         L10n.t("Export als M3U, M3U8, JSON & CSV", "Export as M3U, M3U8, JSON & CSV"),
         L10n.t("Echte Pagination & schnelles Nachladen", "True pagination & fast incremental loading"),
+        L10n.t("Schnellere Abfragen durch Filter-Indizes", "Faster queries through filter indexes"),
         L10n.t("Tastatur- & Screenreader-Zugänglichkeit", "Keyboard & screen reader accessibility"),
         L10n.t("UI-Sprache Deutsch / English inkl. Fehlermeldungen", "UI language German / English incl. error messages")
     ]

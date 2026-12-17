@@ -11,14 +11,13 @@ Flow {
     property string selectedChannel: ""
     property string debouncedTags: ""
     property int playlist: 0
-    // Schnell-Ansicht aus der Sidebar: 0=alle, 1=gesehen, 2=ungesehen; minRating: 0 oder 4
-    property int quickWatched: 0
-    property int quickRating: 0
+    // Aktive Sidebar-Ansicht: "all" | "unwatched" | "topRated" | "playlist"
+    property string section: "all"
     property bool batching: false
     property bool updatePending: false
+    property bool reconciling: false
 
     signal filtersUpdated()
-    signal playlistMissing()
 
     readonly property var channelItems: lib ? lib.channels : []
     readonly property var playlistItems: lib ? lib.playlists : []
@@ -37,6 +36,8 @@ Flow {
         return ""
     }
 
+    readonly property int quickWatched: section === "unwatched" ? 2 : 0
+    readonly property int quickRating: section === "topRated" ? 4 : 0
     readonly property int explicitWatched: seenBox.currentIndex
     readonly property int explicitRating: [0, -1, 1, 2, 3, 4, 5][Math.max(0, starsBox.currentIndex)]
     readonly property int effectiveWatched: explicitWatched > 0 ? explicitWatched : quickWatched
@@ -102,9 +103,15 @@ Flow {
     onValuesChanged: {
         if (batching) {
             updatePending = true
-        } else {
-            filtersUpdated()
+            return
         }
+        if (reconciling) {
+            return
+        }
+        reconciling = true
+        reconcileSection()
+        reconciling = false
+        filtersUpdated()
     }
 
     function beginBatch(): void {
@@ -116,7 +123,22 @@ Flow {
         const shouldEmit = emitNow && updatePending
         updatePending = false
         if (shouldEmit) {
+            if (!reconciling) {
+                reconciling = true
+                reconcileSection()
+                reconciling = false
+            }
             filtersUpdated()
+        }
+    }
+
+    function reconcileSection(): void {
+        // Ein ausdrücklich gewählter Status oder eine Bewertung hebt eine
+        // widersprechende Sidebar-Ansicht auf, damit Anzeige und Liste passen.
+        if (section === "unwatched" && explicitWatched === 1) {
+            section = "all"
+        } else if (section === "topRated" && explicitRating !== 0 && explicitRating < 4) {
+            section = "all"
         }
     }
 
@@ -139,8 +161,51 @@ Flow {
         return out
     }
 
-    function clearPlaylist(): void {
+    function selectSection(sectionName: string): void {
+        const next = (sectionName === "unwatched" || sectionName === "topRated") ? sectionName : "all"
+        const wasBatching = batching
+        if (!wasBatching) {
+            beginBatch()
+        }
+        seenBox.currentIndex = 0
+        starsBox.currentIndex = 0
         playlist = 0
+        section = next
+        if (!wasBatching) {
+            endBatch(true)
+        }
+    }
+
+    function selectPlaylist(playlistId: int): void {
+        if (playlistId <= 0) {
+            selectSection("all")
+            return
+        }
+        const wasBatching = batching
+        if (!wasBatching) {
+            beginBatch()
+        }
+        seenBox.currentIndex = 0
+        starsBox.currentIndex = 0
+        section = "playlist"
+        playlist = playlistId
+        if (!wasBatching) {
+            endBatch(true)
+        }
+    }
+
+    function clearPlaylist(): void {
+        const wasBatching = batching
+        if (!wasBatching) {
+            beginBatch()
+        }
+        playlist = 0
+        if (section === "playlist") {
+            section = "all"
+        }
+        if (!wasBatching) {
+            endBatch(true)
+        }
     }
 
     function setChannelFilter(channelName: string): void {
@@ -199,18 +264,6 @@ Flow {
         }
     }
 
-    function resetQuickConflicts(): void {
-        const wasBatching = batching
-        if (!wasBatching) {
-            beginBatch()
-        }
-        seenBox.currentIndex = 0
-        starsBox.currentIndex = 0
-        if (!wasBatching) {
-            endBatch(true)
-        }
-    }
-
     function resetFiltersOnly(): void {
         const wasBatching = batching
         if (!wasBatching) {
@@ -239,8 +292,7 @@ Flow {
         }
         resetFiltersOnly()
         playlist = 0
-        quickWatched = 0
-        quickRating = 0
+        section = "all"
         if (!wasBatching) {
             endBatch(true)
         }
@@ -266,8 +318,17 @@ Flow {
         }
         const idx = playlistItems.findIndex(p => Number(p.id) === playlist)
         if (idx < 0) {
+            const wasBatching = batching
+            if (!wasBatching) {
+                beginBatch()
+            }
             playlist = 0
-            playlistMissing()
+            if (section === "playlist") {
+                section = "all"
+            }
+            if (!wasBatching) {
+                endBatch(true)
+            }
         }
     }
 

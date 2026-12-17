@@ -160,6 +160,8 @@ std::expected<void, QString> Database::createIndexesAndFts(bool rebuildFts) cons
         "CREATE INDEX IF NOT EXISTS idx_tags_video ON tags(video)",
         "CREATE INDEX IF NOT EXISTS idx_videos_channel ON videos(channel)",
         "CREATE INDEX IF NOT EXISTS idx_videos_imported ON videos(imported)",
+        "CREATE INDEX IF NOT EXISTS idx_videos_watched_imported ON videos(watched, imported DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_videos_rating_imported ON videos(rating, imported DESC)",
         "CREATE INDEX IF NOT EXISTS idx_items_playlist_pos ON items(playlist, pos)",
         "CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5("
         " title, channel, description,"
@@ -212,11 +214,13 @@ std::expected<bool, QString> Database::hasRequiredSchemaObjects() const {
         const char* type;
         const char* name;
     };
-    static constexpr std::array<SchemaObject, 15> kRequired{{
+    static constexpr std::array<SchemaObject, 17> kRequired{{
         {"index", "idx_tags_norm"},
         {"index", "idx_tags_video"},
         {"index", "idx_videos_channel"},
         {"index", "idx_videos_imported"},
+        {"index", "idx_videos_watched_imported"},
+        {"index", "idx_videos_rating_imported"},
         {"index", "idx_videos_video_id"},
         {"index", "idx_items_playlist_pos"},
         {"table", "videos"},
@@ -275,6 +279,12 @@ std::expected<void, QString> Database::migrate() {
             }
         }
         if (auto res = migrateToV2(); !res) {
+            return res;
+        }
+        version = 2;
+    }
+    if (version == 2) {
+        if (auto res = migrateToV3(); !res) {
             return res;
         }
     }
@@ -489,11 +499,36 @@ std::expected<void, QString> Database::migrateToV2() {
         !res) {
         return res;
     }
-    if (auto res = exec(QString("PRAGMA user_version = %1").arg(kSchemaVersion)); !res) {
+    if (auto res = exec("PRAGMA user_version = 2"); !res) {
         return res;
     }
     if (!tx.commit()) {
         return std::unexpected(formatSqlError("Could not finish migration (v2)", db().lastError()));
+    }
+    return {};
+}
+
+std::expected<void, QString> Database::migrateToV3() {
+    ScopedTransaction tx(db());
+    if (!tx.active) {
+        return std::unexpected(
+            formatSqlError("Could not start migration transaction (v3)", db().lastError()));
+    }
+    if (auto res = exec("CREATE INDEX IF NOT EXISTS idx_videos_watched_imported"
+                        " ON videos(watched, imported DESC)");
+        !res) {
+        return res;
+    }
+    if (auto res = exec("CREATE INDEX IF NOT EXISTS idx_videos_rating_imported"
+                        " ON videos(rating, imported DESC)");
+        !res) {
+        return res;
+    }
+    if (auto res = exec(QString("PRAGMA user_version = %1").arg(kSchemaVersion)); !res) {
+        return res;
+    }
+    if (!tx.commit()) {
+        return std::unexpected(formatSqlError("Could not finish migration (v3)", db().lastError()));
     }
     return {};
 }

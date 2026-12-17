@@ -3,6 +3,22 @@
 Alle nennenswerten Änderungen an **Filmspind** werden in dieser Datei dokumentiert.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) und folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.6.3]
+
+### Geändert / Verbessert
+- **Einheitlicher Filterzustand:** Sidebar-Ansicht, Schnellansicht und Filter-Auswahlfelder liegen jetzt zusammen in `FilterBar.qml`; `Main.qml` hält keinen doppelten `activeSection`-Zustand mehr. Widersprechende Status- oder Bewertungsfilter werden automatisch synchronisiert; beim Zurücksetzen bleiben die aktive Ansicht und Playlist erhalten.
+- **Datenbankabfragen gebündelt:** `Database::queryVideos()` kann die Gesamtzahl der Treffer über `count(*) OVER()` mitliefern. `Library::reload()` und `refillLoadedPage()` nutzen das, statt die gleiche Filterabfrage zusätzlich mit `countVideos()` auszuführen; die separate Zählung bleibt nur als Fallback für nicht geladene Zeilen.
+- **Schema v3 mit Filter-Indizes:** Neue Indizes `idx_videos_watched_imported` und `idx_videos_rating_imported` auf `videos(watched, imported DESC)` bzw. `videos(rating, imported DESC)`; transaktionale Migration `v2 → v3` (auch `v1 → v2 → v3` und frische Datenbanken), `PRAGMA user_version = 3`, Pflichtobjekt-Prüfung erweitert.
+- **Kopfzeilen-Zähler:** Der Zähler in der Kopfzeile zeigt jetzt `matchedCount` (alle Treffer) statt `visibleCount` (nur geladene Seiten).
+
+### Tests
+- Neue QML-Tests prüfen, dass `selectSection()` und `selectPlaylist()` widersprechende Auswahlfelder zurücksetzen, manuelle widersprechende Filter die Sidebar auf „Alle Videos“ zurücksetzen, nicht widersprechende Bewertungen die Ansicht erhalten und `resetFiltersOnly()` die aktive Ansicht bzw. Playlist behält.
+- Der Datenbank-Paginationstest prüft die Gesamtzahl aus `queryVideos(..., &totalCount)` inklusive leerer Treffermenge; ein neuer Migrationstest prüft `v2 → v3` samt beiden Indizes.
+- Build, `filmspind_core_qmllint`, `ctest --no-tests=error` (6/6), Release-Build und `clang-format --dry-run --Werror` liefen erfolgreich.
+
+### Dokumentation & Metadaten
+- Version auf `0.6.3` angehoben; `README.md`, `README.en.md`, About-Dialog, AppStream-Metadaten, Bug-Report-Vorlage und dieser Changelog aktualisiert. Der About-Dialog zeigt die Version automatisch aus `appVersion`.
+
 ## [0.6.2]
 
 ### Hinzugefügt

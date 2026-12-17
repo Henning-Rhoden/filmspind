@@ -16,11 +16,10 @@ namespace {
 
 std::atomic<int> g_connectionCounter{0};
 
-constexpr const char* kSelectVideoPrefix =
-    "SELECT v.id, v.path, v.hash, v.title, v.channel, v.description, v.video_id, v.source_url,"
+constexpr const char* kSelectVideoColumns =
+    "v.id, v.path, v.hash, v.title, v.channel, v.description, v.video_id, v.source_url,"
     " v.duration, v.width, v.height, v.fps, v.size, v.rating, v.watched, v.imported,"
-    " (SELECT group_concat(t, ', ') FROM (SELECT t FROM tags WHERE video=v.id ORDER BY t_norm)) AS tags"
-    " FROM videos v";
+    " (SELECT group_concat(t, ', ') FROM (SELECT t FROM tags WHERE video=v.id ORDER BY t_norm)) AS tags";
 
 using DatabaseInternal::formatSqlError;
 using DatabaseInternal::isValidHexColor;
@@ -204,9 +203,13 @@ QString buildVideoWhere(const VideoFilter& filter, QVariantList& args) {
 } // namespace
 
 std::expected<QList<QVariantMap>, QString> Database::queryVideos(const VideoFilter& filter, int limit,
-                                                                 int offset) const {
+                                                                 int offset, int* totalCount) const {
     QVariantList args;
-    QString sql = QString::fromLatin1(kSelectVideoPrefix) + buildVideoWhere(filter, args);
+    QString sql = QStringLiteral("SELECT ") + QString::fromLatin1(kSelectVideoColumns);
+    if (totalCount) {
+        sql += QStringLiteral(", count(*) OVER() AS __total");
+    }
+    sql += QStringLiteral(" FROM videos v") + buildVideoWhere(filter, args);
 
     static const QStringList orderClauses{
         "v.imported DESC, v.id DESC",
@@ -244,9 +247,15 @@ std::expected<QList<QVariantMap>, QString> Database::queryVideos(const VideoFilt
     for (const QByteArray& field : fields) {
         indices << rec.indexOf(field);
     }
+    const int totalIndex = totalCount ? rec.indexOf(QStringLiteral("__total")) : -1;
 
     QList<QVariantMap> rows;
+    bool totalSet = false;
     while (q.next()) {
+        if (totalCount && !totalSet && totalIndex >= 0) {
+            *totalCount = q.value(totalIndex).toInt();
+            totalSet = true;
+        }
         QVariantMap row;
         for (int i = 0; i < fields.size(); ++i) {
             row.insert(QString::fromLatin1(fields[i]), q.value(indices[i]));
@@ -274,7 +283,8 @@ std::expected<int, QString> Database::countVideos(const VideoFilter& filter) con
 
 std::expected<QVariantMap, QString> Database::videoById(qint64 id) const {
     QSqlQuery q(db());
-    if (!q.prepare(QString::fromLatin1(kSelectVideoPrefix) + " WHERE v.id=?")) {
+    if (!q.prepare(QStringLiteral("SELECT ") + QString::fromLatin1(kSelectVideoColumns) +
+                   QStringLiteral(" FROM videos v WHERE v.id=?"))) {
         return std::unexpected(formatSqlError("Video query failed", q.lastError()));
     }
     q.addBindValue(id);

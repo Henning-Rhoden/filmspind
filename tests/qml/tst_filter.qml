@@ -140,15 +140,16 @@ TestCase {
         compare(bar.activeChips.length, 1)
         compare(bar.activeChips[0].value, "Linux")
 
-        // resetFiltersOnly behält playlist und quickWatched/quickRating bei
-        bar.playlist = 7
-        bar.quickWatched = 2
-        bar.quickRating = 4
+        // resetFiltersOnly behält die aktive Sidebar-Ansicht und Playlist bei
+        bar.selectSection("unwatched")
         bar.resetFiltersOnly()
         compare(bar.activeFilterCount, 0)
-        compare(bar.playlist, 7)
+        compare(bar.section, "unwatched")
         compare(bar.quickWatched, 2)
-        compare(bar.quickRating, 4)
+        bar.selectPlaylist(7)
+        bar.resetFiltersOnly()
+        compare(bar.section, "playlist")
+        compare(bar.playlist, 7)
 
         // Gebündeltes Reset löst filtersUpdated höchstens einmal aus
         bar.setTagFilter("Qt")
@@ -166,25 +167,65 @@ TestCase {
         test_filter_defaults()
     }
 
-    function test_filter_sidebar_conflict_reset() {
+    function test_filter_section_and_conflict_sync() {
         bar.reset()
         const seenBox = findChild(bar, "seenBox")
         const starsBox = findChild(bar, "starsBox")
 
         seenBox.currentIndex = 1
         starsBox.currentIndex = 1
-        bar.quickWatched = 2
-        bar.quickRating = 4
-        compare(bar.values.watched, 1)
-        compare(bar.values.rating, -1)
-
-        bar.resetQuickConflicts()
+        bar.selectSection("unwatched")
+        compare(bar.section, "unwatched")
         compare(seenBox.currentIndex, 0)
         compare(starsBox.currentIndex, 0)
         compare(bar.values.watched, 2)
-        compare(bar.values.rating, 4)
+        compare(bar.values.rating, 0)
         compare(bar.quickWatched, 2)
-        compare(bar.quickRating, 4)
+        compare(bar.quickRating, 0)
+
+        // Ein widersprechender Status hebt die Sidebar-Ansicht auf.
+        seenBox.currentIndex = 1
+        compare(bar.section, "all")
+        compare(bar.quickWatched, 0)
+        compare(bar.values.watched, 1)
+
+        bar.selectSection("topRated")
+        compare(bar.section, "topRated")
+        compare(bar.values.rating, 4)
+        starsBox.currentIndex = 5 // 4 Sterne: weiterhin Top bewertet
+        compare(bar.section, "topRated")
+        compare(bar.values.rating, 4)
+        starsBox.currentIndex = 1 // Unbewertet widerspricht Top bewertet
+        compare(bar.section, "all")
+        compare(bar.quickRating, 0)
+        compare(bar.values.rating, -1)
+
+        // Zurücksetzen der Filter behält die aktive Sidebar-Ansicht.
+        bar.selectSection("unwatched")
+        seenBox.currentIndex = 2
+        bar.resetFiltersOnly()
+        compare(bar.section, "unwatched")
+        compare(bar.values.watched, 2)
+        bar.reset()
+        test_filter_defaults()
+    }
+
+    function test_filter_section_playlist_sync() {
+        bar.reset()
+        const seenBox = findChild(bar, "seenBox")
+        const starsBox = findChild(bar, "starsBox")
+
+        seenBox.currentIndex = 1
+        starsBox.currentIndex = 1
+        bar.selectPlaylist(42)
+        compare(bar.section, "playlist")
+        compare(bar.values.playlist, 42)
+        compare(bar.values.watched, 0)
+        compare(bar.values.rating, 0)
+
+        bar.clearPlaylist()
+        compare(bar.section, "all")
+        compare(bar.values.playlist, 0)
         bar.reset()
         test_filter_defaults()
     }

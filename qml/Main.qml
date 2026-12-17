@@ -15,7 +15,6 @@ ApplicationWindow {
     property string viewMode: "grid"        // "grid" | "list"
     property string cardDensity: "normal"   // "compact" | "normal" | "large"
     property bool sidebarCollapsed: false
-    property string activeSection: "all"    // "all" | "unwatched" | "topRated" | "playlist"
     property bool filterOpen: false
     property bool keyboardNav: false
     property var currentVideo: ({})
@@ -26,9 +25,9 @@ ApplicationWindow {
     property bool dropActive: false
 
     readonly property string sectionHeading: {
-        if (activeSection === "unwatched") return L10n.unwatched
-        if (activeSection === "topRated") return L10n.topRated
-        if (activeSection === "playlist") return filters.playlistName || L10n.t("Playlist", "Playlist")
+        if (filters.section === "unwatched") return L10n.unwatched
+        if (filters.section === "topRated") return L10n.topRated
+        if (filters.section === "playlist") return filters.playlistName || L10n.t("Playlist", "Playlist")
         return L10n.allVideos
     }
 
@@ -133,41 +132,11 @@ ApplicationWindow {
     }
 
     function selectSection(section: string): void {
-        activeSection = section
-        filters.beginBatch()
-        filters.resetQuickConflicts()
-        filters.playlist = 0
-        filters.quickWatched = (section === "unwatched") ? 2 : 0
-        filters.quickRating = (section === "topRated") ? 4 : 0
-        filters.endBatch(false)
-        applyFilter(true)
+        filters.selectSection(section)
     }
 
     function selectPlaylist(playlistId: int): void {
-        activeSection = "playlist"
-        filters.beginBatch()
-        filters.resetQuickConflicts()
-        filters.quickWatched = 0
-        filters.quickRating = 0
-        filters.playlist = playlistId
-        filters.endBatch(false)
-        applyFilter(true)
-    }
-
-    function handleFiltersUpdated(): void {
-        // Ein ausdrücklich gewählter Status oder eine Bewertung hebt eine
-        // widersprechende Sidebar-Ansicht auf, damit Anzeige und Liste passen.
-        const statusConflict = activeSection === "unwatched" && filters.explicitWatched === 1
-        const ratingConflict = activeSection === "topRated" && filters.explicitRating !== 0 &&
-                               filters.explicitRating < 4
-        if (statusConflict || ratingConflict) {
-            activeSection = "all"
-            filters.beginBatch()
-            filters.quickWatched = 0
-            filters.quickRating = 0
-            filters.endBatch(false)
-        }
-        applyFilter(true)
+        filters.selectPlaylist(playlistId)
     }
 
     function openVideoAt(row: int): void {
@@ -245,7 +214,6 @@ ApplicationWindow {
 
     function resetAllFilters(): void {
         topBar.clearSearch()
-        activeSection = "all"
         filters.beginBatch()
         filters.reset()
         filters.endBatch(false)
@@ -410,7 +378,7 @@ ApplicationWindow {
             }
             lib: win.lib
             collapsed: win.sidebarCollapsed
-            activeSection: win.activeSection
+            activeSection: filters.section
             activePlaylistId: filters.playlist
             activeDownloads: win.downloader.activeCount
             onSectionSelected: section => win.selectSection(section)
@@ -438,7 +406,7 @@ ApplicationWindow {
                 id: topBar
                 Layout.fillWidth: true
                 heading: win.sectionHeading
-                itemCount: win.lib.visibleCount
+                itemCount: win.lib.matchedCount
                 playlistActive: filters.playlist > 0
                 filterOpen: win.filterOpen
                 activeFilterCount: filters.activeFilterCount
@@ -486,12 +454,7 @@ ApplicationWindow {
                     anchors.rightMargin: 20
                     anchors.topMargin: 10
                     lib: win.lib
-                    onFiltersUpdated: win.handleFiltersUpdated()
-                    onPlaylistMissing: {
-                        if (win.activeSection === "playlist") {
-                            win.activeSection = "all"
-                        }
-                    }
+                    onFiltersUpdated: win.applyFilter(true)
                 }
             }
 
@@ -1090,9 +1053,6 @@ ApplicationWindow {
         onPlaylistDeleted: playlistId => {
             if (filters.playlist === playlistId) {
                 filters.clearPlaylist()
-                if (win.activeSection === "playlist") {
-                    win.activeSection = "all"
-                }
             }
         }
         onFeedback: (msg, kind) => win.showToast(msg, kind)

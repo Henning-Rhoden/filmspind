@@ -460,7 +460,7 @@ TEST_CASE("Database Schema-Härtung, Read-only-Verzeichnis, FK-Fehler und batchI
     }
 }
 
-TEST_CASE("Database migriert v1-Schema sauber auf v2 mit video_id und source_url") {
+TEST_CASE("Database migriert v1-Schema sauber auf aktuelles Schema mit video_id und source_url") {
     QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString path = dir.filePath("v1.db");
@@ -518,7 +518,7 @@ TEST_CASE("Database migriert v1-Schema sauber auf v2 mit video_id und source_url
     CHECK(db.setColor("x", "#3fb950").has_value());
     CHECK_FALSE(db.setColor("x", "#3fb950\n!").has_value());
 
-    // user_version ist jetzt 2
+    // user_version ist jetzt aktuell (v3)
     db.close();
     {
         QSqlDatabase check = QSqlDatabase::addDatabase("QSQLITE", "v2_check");
@@ -528,9 +528,51 @@ TEST_CASE("Database migriert v1-Schema sauber auf v2 mit video_id und source_url
         REQUIRE(q.exec("PRAGMA user_version"));
         REQUIRE(q.next());
         CHECK(q.value(0).toInt() == Database::kSchemaVersion);
-        CHECK(q.value(0).toInt() == 2);
+        CHECK(q.value(0).toInt() == 3);
     }
     QSqlDatabase::removeDatabase("v2_check");
+}
+
+TEST_CASE("Database migriert v2-Schema auf v3 mit Filter-Indizes", "[database][migration]") {
+    QTemporaryDir dir;
+    REQUIRE(dir.isValid());
+    const QString path = dir.filePath("v2.db");
+
+    {
+        Database db;
+        REQUIRE(db.open(path).has_value());
+    }
+    {
+        QSqlDatabase raw = QSqlDatabase::addDatabase("QSQLITE", "v2_downgrade");
+        raw.setDatabaseName(path);
+        REQUIRE(raw.open());
+        QSqlQuery q(raw);
+        REQUIRE(q.exec("DROP INDEX idx_videos_watched_imported"));
+        REQUIRE(q.exec("DROP INDEX idx_videos_rating_imported"));
+        REQUIRE(q.exec("PRAGMA user_version = 2"));
+    }
+    QSqlDatabase::removeDatabase("v2_downgrade");
+
+    {
+        Database db;
+        REQUIRE(db.open(path).has_value());
+        REQUIRE(db.checkIntegrity().has_value());
+    }
+    {
+        QSqlDatabase check = QSqlDatabase::addDatabase("QSQLITE", "v3_check");
+        check.setDatabaseName(path);
+        REQUIRE(check.open());
+        QSqlQuery q(check);
+        REQUIRE(q.exec("PRAGMA user_version"));
+        REQUIRE(q.next());
+        CHECK(q.value(0).toInt() == Database::kSchemaVersion);
+        CHECK(q.value(0).toInt() == 3);
+        REQUIRE(q.exec("SELECT count(*) FROM sqlite_master WHERE type='index' AND name IN"
+                       " ('idx_videos_watched_imported', 'idx_videos_rating_imported')"));
+        REQUIRE(q.next());
+        CHECK(q.value(0).toInt() == 2);
+    }
+    QSqlDatabase::removeDatabase("v3_check");
 }
 
 TEST_CASE("Database Pagination: queryVideos limit/offset und countVideos", "[database][pagination]") {
@@ -552,9 +594,11 @@ TEST_CASE("Database Pagination: queryVideos limit/offset und countVideos", "[dat
     REQUIRE(count.has_value());
     REQUIRE(*count == 105);
 
-    const auto first = db.queryVideos(all, 100, 0);
+    int total = 0;
+    const auto first = db.queryVideos(all, 100, 0, &total);
     REQUIRE(first.has_value());
     REQUIRE(first->size() == 100);
+    CHECK(total == 105);
     const auto second = db.queryVideos(all, 100, 100);
     REQUIRE(second.has_value());
     REQUIRE(second->size() == 5);
@@ -565,9 +609,19 @@ TEST_CASE("Database Pagination: queryVideos limit/offset und countVideos", "[dat
     const auto alphaCount = db.countVideos(alpha);
     REQUIRE(alphaCount.has_value());
     REQUIRE(*alphaCount == 53);
-    const auto alphaPage = db.queryVideos(alpha, 10, 0);
+    total = 0;
+    const auto alphaPage = db.queryVideos(alpha, 10, 0, &total);
     REQUIRE(alphaPage.has_value());
     REQUIRE(alphaPage->size() == 10);
+    CHECK(total == 53);
+
+    VideoFilter missing;
+    missing.text = QStringLiteral("GibtEsNicht");
+    total = 0;
+    const auto empty = db.queryVideos(missing, 10, 0, &total);
+    REQUIRE(empty.has_value());
+    REQUIRE(empty->isEmpty());
+    CHECK(total == 0);
 }
 
 TEST_CASE("Database batchInsert: getauschte Datei am gleichen Pfad bleibt Duplikat",
