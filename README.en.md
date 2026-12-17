@@ -247,6 +247,41 @@ Filmspind follows the XDG Base Directory Specification and never modifies your e
 - Optional for tests: Catch2 v3, `Qt6::Test`, and `Qt6::QuickTest`
 - Optional for formatting: `clang-format`
 
+### Install Dependencies
+
+Filmspind needs Qt 6.8 or newer. Debian 13+, Ubuntu 25.04+, Fedora 41+, and Arch Linux fit. Older systems ship an older Qt version. On those systems, install Qt 6.8+ with the Qt Online Installer or use a newer system.
+
+Debian 13+ and Ubuntu 25.04+:
+
+```sh
+sudo apt install cmake ninja-build g++-14 ffmpeg \
+  qt6-base-dev qt6-declarative-dev qt6-charts-dev qt6-svg-dev \
+  qt6-image-formats-plugins qt6-declarative-dev-tools \
+  qml6-module-qtcharts qml6-module-qtquick \
+  qml6-module-qtquick-controls qml6-module-qtquick-dialogs \
+  qml6-module-qtquick-layouts qml6-module-qtquick-templates \
+  catch2 clang-format
+```
+
+Fedora 41+:
+
+```sh
+sudo dnf install cmake ninja-build gcc-c++ ffmpeg-free \
+  qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtcharts-devel \
+  qt6-qtsvg-devel qt6-qtimageformats \
+  catch2-devel clang-tools-extra
+```
+
+Arch Linux:
+
+```sh
+sudo pacman -S --needed base-devel cmake ninja gcc ffmpeg \
+  qt6-base qt6-declarative qt6-charts qt6-svg qt6-imageformats \
+  catch2 clang
+```
+
+`catch2` and `clang-format` are optional. Without them, only the tests and the formatting check are missing.
+
 ---
 
 ## Development
