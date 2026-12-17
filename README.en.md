@@ -351,6 +351,7 @@ Requires `cmake`, `ninja`, `linuxdeploy`, and `linuxdeploy-plugin-qt` in `PATH`.
 - [CONTRIBUTING.en.md](CONTRIBUTING.en.md) – contribution guidelines and development conventions
 - [SECURITY.en.md](SECURITY.en.md) – security reports
 - [CHANGELOG.en.md](CHANGELOG.en.md) – release history
+- [CODE_OF_CONDUCT.en.md](CODE_OF_CONDUCT.en.md) – code of conduct
 
 ---
 
@@ -382,6 +383,8 @@ filmspind/
 ├── SECURITY.en.md           # Security reports (English)
 ├── CHANGELOG.md             # Release history (German)
 ├── CHANGELOG.en.md          # Release history (English)
+├── CODE_OF_CONDUCT.md       # Code of conduct (German)
+├── CODE_OF_CONDUCT.en.md    # Code of conduct (English)
 └── LICENSE.md               # GNU GPL-3.0-or-later
 ```
 

@@ -351,6 +351,7 @@ Erfordert `cmake`, `ninja`, `linuxdeploy` und `linuxdeploy-plugin-qt` im `PATH`.
 - [CONTRIBUTING.md](CONTRIBUTING.md) – Beitragsrichtlinien und Entwicklungskonventionen
 - [SECURITY.md](SECURITY.md) – Sicherheitsmeldungen
 - [CHANGELOG.md](CHANGELOG.md) – Versionshistorie
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) – Verhaltenskodex
 
 ---
 
@@ -376,9 +377,14 @@ filmspind/
 ├── packaging/               # Icons (SVG/PNG), .desktop, AppStream XML, Flatpak, AppImage
 ├── .github/                 # CI-Workflow und Issue-/PR-Templates
 ├── docs/                    # Screenshots der Anwendung
-├── CONTRIBUTING.md          # Beitragsrichtlinien
-├── SECURITY.md              # Sicherheitsmeldungen
-├── CHANGELOG.md             # Versionshistorie
+├── CONTRIBUTING.md          # Beitragsrichtlinien (Deutsch)
+├── CONTRIBUTING.en.md       # Contribution guidelines (English)
+├── SECURITY.md              # Sicherheitsmeldungen (Deutsch)
+├── SECURITY.en.md           # Security reports (English)
+├── CHANGELOG.md             # Versionshistorie (Deutsch)
+├── CHANGELOG.en.md          # Release history (English)
+├── CODE_OF_CONDUCT.md       # Verhaltenskodex (Deutsch)
+├── CODE_OF_CONDUCT.en.md    # Code of conduct (English)
 └── LICENSE.md               # GNU GPL-3.0-or-later
 ```
 

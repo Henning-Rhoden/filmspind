@@ -6,7 +6,7 @@ Sicherheitsupdates werden für die aktuelle Hauptversion bereitgestellt:
 
 | Version | Unterstützt |
 | :--- | :---: |
-| 0.6.x | ✅ |
+| 0.7.x | ✅ |
 | Älter | ❌ |
 
 ## Sicherheitslücke melden

@@ -47,6 +47,30 @@ jobs:
           appstreamcli validate --no-net \
             packaging/io.github.filmspind.Filmspind.metainfo.xml
 
+      - name: README-Links prüfen
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys, urllib.parse
+          root = pathlib.Path('.')
+          files = sorted(root.glob('*.md')) + sorted((root / '.github').rglob('*.md')) + sorted((root / 'packaging').glob('*.md'))
+          bad = []
+          pattern = re.compile(r'!?\[[^\]]*\]\(([^)]+)\)|<(?:a|img)[^>]+?(?:href|src)="([^"]+)"')
+          for f in files:
+              text = re.sub(r'```.*?```', '', f.read_text(encoding='utf-8'), flags=re.S)
+              text = re.sub(r'`[^`\n]*`', '', text)
+              for m in pattern.finditer(text):
+                  target = (m.group(1) or m.group(2)).strip().split()[0].strip('<>')
+                  if target.startswith(('#', 'http://', 'https://', 'mailto:', 'data:')):
+                      continue
+                  path = urllib.parse.unquote(target.split('#', 1)[0])
+                  if path and not (f.parent / path).exists():
+                      bad.append(f'{f}: {target}')
+          if bad:
+              print('\n'.join(bad))
+              sys.exit(1)
+          print('Alle relativen Links sind gültig.')
+          PY
+
       - name: Debug-Build & Pflicht-Tests
         run: |
           cmake --preset ci
@@ -58,3 +82,11 @@ jobs:
         run: |
           cmake --preset release
           cmake --build --preset release
+
+      - name: Release-Binary hochladen
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: filmspind-linux-x86_64
+          path: build-release/filmspind
+          if-no-files-found: error
+          retention-days: 14
