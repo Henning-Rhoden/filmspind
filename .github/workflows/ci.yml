@@ -42,7 +42,7 @@ jobs:
         run: |
           sh -n packaging/appimage.sh
           shellcheck -s sh -S style packaging/appimage.sh
-          python3 -c "import yaml; yaml.safe_load(open('packaging/io.github.filmspind.Filmspind.yml'))"
+          /usr/bin/python3 -c "import yaml; yaml.safe_load(open('packaging/io.github.filmspind.Filmspind.yml'))"
           desktop-file-validate packaging/io.github.filmspind.Filmspind.desktop
           appstreamcli validate --no-net \
             packaging/io.github.filmspind.Filmspind.metainfo.xml
