@@ -16,7 +16,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Henning-Rhoden/filmspind">GitHub-Repository</a>
+  <a href="https://github.com/Henning-Rhoden/filmspind/releases/latest">Download</a>
+  · <a href="https://github.com/Henning-Rhoden/filmspind">GitHub-Repository</a>
   · <a href="https://github.com/Henning-Rhoden/filmspind/issues">Issues</a>
   · <a href="CONTRIBUTING.md">Mitwirken</a>
   · <a href="CHANGELOG.md">Changelog</a>
@@ -51,8 +52,8 @@ Ohne gestarteten Download oder Update arbeitet Filmspind vollständig offline. O
 
 ## Schnellstart
 
-1. [Voraussetzungen](#voraussetzungen) prüfen: Linux, Qt 6.8+ und `ffprobe` aus `ffmpeg`.
-2. Repository klonen und Release-Build starten:
+1. **Herunterladen:** Auf der [Release-Seite](https://github.com/Henning-Rhoden/filmspind/releases/latest) liegen AppImage und Linux-Binary bereit. Das AppImage braucht `ffprobe` aus `ffmpeg`.
+2. **Oder selbst bauen:** [Voraussetzungen](#voraussetzungen) prüfen (Linux, Qt 6.8+ und `ffprobe`), Repository klonen und Release-Build starten:
 
    ```sh
    git clone https://github.com/Henning-Rhoden/filmspind.git
