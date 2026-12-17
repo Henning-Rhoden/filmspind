@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.en.md">Version 0.7.0</a> · <a href="LICENSE.md">License GPL-3.0-or-later</a> · Platform Linux · Qt 6.8+
+  <a href="CHANGELOG.en.md">Version 0.7.0</a> · <a href="LICENSE">License GPL-3.0-or-later</a> · Platform Linux · Qt 6.8+
 </p>
 
 <p align="center">
@@ -386,7 +386,8 @@ filmspind/
 ├── CHANGELOG.en.md          # Release history (English)
 ├── CODE_OF_CONDUCT.md       # Code of conduct (German)
 ├── CODE_OF_CONDUCT.en.md    # Code of conduct (English)
-└── LICENSE.md               # GNU GPL-3.0-or-later
+├── LICENSE                  # GNU GPL-3.0-or-later (unmodified license text)
+└── NOTICE.md                # Copyright, SPDX and Qt notices
 ```
 
 ---
@@ -396,5 +397,5 @@ filmspind/
 - **Author & developer:** Henning Rhoden (Henne)
 - **GitHub:** [Henning-Rhoden/filmspind](https://github.com/Henning-Rhoden/filmspind)
 - **Contributing & security:** [CONTRIBUTING.en.md](CONTRIBUTING.en.md) · [SECURITY.en.md](SECURITY.en.md)
-- **License:** **GNU General Public License v3.0 or later** (`GPL-3.0-or-later`) – full license text in [LICENSE.md](LICENSE.md).
+- **License:** **GNU General Public License v3.0 or later** (`GPL-3.0-or-later`) – full license text in [LICENSE](LICENSE).
 - Charts use **QtCharts** under the GNU GPLv3; optional downloads and metadata use external tools (`yt-dlp`, `ffmpeg`/`ffprobe`, `deno`) under their respective licenses.

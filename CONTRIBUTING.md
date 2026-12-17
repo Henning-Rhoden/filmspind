@@ -49,4 +49,4 @@ Wichtige Punkte:
 
 ## Lizenz
 
-Mit einem Beitrag stimmst du zu, dass dein Beitrag unter der **GNU GPL-3.0-or-later** veröffentlicht wird (siehe [LICENSE.md](LICENSE.md)).
+Mit einem Beitrag stimmst du zu, dass dein Beitrag unter der **GNU GPL-3.0-or-later** veröffentlicht wird (siehe [LICENSE](LICENSE)).

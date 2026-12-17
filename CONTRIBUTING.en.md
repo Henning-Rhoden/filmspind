@@ -49,4 +49,4 @@ Key points:
 
 ## License
 
-By contributing, you agree that your contribution is published under the **GNU GPL-3.0-or-later** (see [LICENSE.md](LICENSE.md)).
+By contributing, you agree that your contribution is published under the **GNU GPL-3.0-or-later** (see [LICENSE](LICENSE)).

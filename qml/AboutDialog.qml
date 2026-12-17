@@ -452,8 +452,8 @@ Dialog {
                                 font.pixelSize: 12
                                 lineHeight: 1.3
                                 color: Theme.textSecondary
-                                        text: L10n.t("Copyright © 2026 Henning Rhoden (Henne). Freie Software unter der GNU General Public License, Version 3 oder neuer (siehe LICENSE.md). Diagramme nutzen QtCharts unter GPLv3. Optionale Downloads und Metadaten nutzen die externen Werkzeuge yt-dlp, ffmpeg/ffprobe und ggf. eine JS-Runtime (z. B. deno) unter ihren jeweiligen Lizenzen.",
-                                                        "Copyright © 2026 Henning Rhoden (Henne). Free software under the GNU General Public License, version 3 or later (see LICENSE.md). Charts use QtCharts under GPLv3. Optional downloads and metadata use the external tools yt-dlp, ffmpeg/ffprobe and, where applicable, a JavaScript runtime such as deno under their respective licenses.")
+                                        text: L10n.t("Copyright © 2026 Henning Rhoden (Henne). Freie Software unter der GNU General Public License, Version 3 oder neuer (siehe LICENSE). Diagramme nutzen QtCharts unter GPLv3. Optionale Downloads und Metadaten nutzen die externen Werkzeuge yt-dlp, ffmpeg/ffprobe und ggf. eine JS-Runtime (z. B. deno) unter ihren jeweiligen Lizenzen.",
+                                                        "Copyright © 2026 Henning Rhoden (Henne). Free software under the GNU General Public License, version 3 or later (see LICENSE). Charts use QtCharts under GPLv3. Optional downloads and metadata use the external tools yt-dlp, ffmpeg/ffprobe and, where applicable, a JavaScript runtime such as deno under their respective licenses.")
                             }
                         }
                     }
