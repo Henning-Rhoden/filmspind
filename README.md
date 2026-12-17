@@ -139,21 +139,26 @@ Weitere Build-, Test- und Paketierungsbefehle stehen im Abschnitt [Entwicklung](
 
 ## Screenshots
 
-> **Hinweis:** Die Screenshots zeigen Filmspind 0.6.0 mit einer Demo-Bibliothek aus fiktiven Einträgen.
+> **Hinweis:** Die Screenshots zeigen Filmspind 0.7.0 mit einer Demo-Bibliothek aus fiktiven Einträgen.
 
-![Filmspind Hauptansicht mit Sidebar und 16:9-Kartenraster](docs/screenshot-main.png)
+<p align="center">
+  <img src="docs/screenshot-main.png" alt="Filmspind Hauptansicht mit Sidebar und 16:9-Kartenraster" width="100%">
+</p>
 
-| Listenansicht | Video-Detaildialog |
-| :---: | :---: |
-| ![Kompakte Listenansicht mit Auflösung, Dateigröße, Tags und Bewertung](docs/screenshot-list.png) | ![Video-Detaildialog mit 16:9-Banner, Navigation und Metadaten](docs/screenshot-detail.png) |
+<p align="center">
+  <img src="docs/screenshot-list.png" alt="Kompakte Listenansicht mit Auflösung, Dateigröße, Tags und Bewertung" width="48%">
+  <img src="docs/screenshot-detail.png" alt="Video-Detaildialog mit 16:9-Banner, Navigation und Metadaten" width="48%">
+</p>
 
-| YouTube-Downloads & Warteschlange | Statistiken & Diagramme |
-| :---: | :---: |
-| ![Download-Dialog mit URL-Eingabe, Qualität, Ziel-Playlist und Warteschlange](docs/screenshot-downloads.png) | ![Statistiken mit KPI-Karten, Kanälen, Tag-Wolke und Zeitreihe](docs/screenshot-stats.png) |
+<p align="center">
+  <img src="docs/screenshot-downloads.png" alt="Download-Dialog mit URL-Eingabe, Qualität, Ziel-Playlist und Warteschlange" width="48%">
+  <img src="docs/screenshot-stats.png" alt="Statistiken mit KPI-Karten, Kanälen, Tag-Wolke und Zeitreihe" width="48%">
+</p>
 
-| Einstellungen & yt-dlp | Über Filmspind |
-| :---: | :---: |
-| ![Einstellungen für Ansicht, Kartendichte, Downloads, yt-dlp-Update und Thumbnail-Cache](docs/screenshot-settings.png) | ![Über-Filmspind-Dialog mit Version, Autor, Lizenz und Funktionen](docs/screenshot-about.png) |
+<p align="center">
+  <img src="docs/screenshot-settings.png" alt="Einstellungen für Ansicht, Kartendichte, Downloads, yt-dlp-Update und Thumbnail-Cache" width="48%">
+  <img src="docs/screenshot-about.png" alt="Über-Filmspind-Dialog mit Version, Autor, Lizenz und Funktionen" width="48%">
+</p>
 
 ---
 
