@@ -617,6 +617,68 @@ std::expected<void, QString> Database::setWatched(qint64 id, bool watched) {
     return {};
 }
 
+std::expected<int, QString> Database::setRating(const QList<qint64>& ids, int stars) {
+    if (ids.isEmpty()) {
+        return 0;
+    }
+    ScopedTransaction tx(db());
+    if (!tx.active) {
+        return std::unexpected(formatSqlError("Transaction failed", db().lastError()));
+    }
+    QSqlQuery q(db());
+    if (!q.prepare("UPDATE videos SET rating=? WHERE id=?")) {
+        return std::unexpected(formatSqlError("Could not save video", q.lastError()));
+    }
+    const int clamped = std::clamp(stars, 0, 5);
+    int updated = 0;
+    for (qint64 id : ids) {
+        q.bindValue(0, clamped);
+        q.bindValue(1, id);
+        if (!q.exec()) {
+            return std::unexpected(formatSqlError("Could not save video", q.lastError()));
+        }
+        if (q.numRowsAffected() == 0) {
+            return std::unexpected(AppI18n::tr("Video was not found."));
+        }
+        updated += q.numRowsAffected();
+    }
+    if (!tx.commit()) {
+        return std::unexpected(formatSqlError("Could not save video", db().lastError()));
+    }
+    return updated;
+}
+
+std::expected<int, QString> Database::setWatched(const QList<qint64>& ids, bool watched) {
+    if (ids.isEmpty()) {
+        return 0;
+    }
+    ScopedTransaction tx(db());
+    if (!tx.active) {
+        return std::unexpected(formatSqlError("Transaction failed", db().lastError()));
+    }
+    QSqlQuery q(db());
+    if (!q.prepare("UPDATE videos SET watched=? WHERE id=?")) {
+        return std::unexpected(formatSqlError("Could not save video", q.lastError()));
+    }
+    const int flag = watched ? 1 : 0;
+    int updated = 0;
+    for (qint64 id : ids) {
+        q.bindValue(0, flag);
+        q.bindValue(1, id);
+        if (!q.exec()) {
+            return std::unexpected(formatSqlError("Could not save video", q.lastError()));
+        }
+        if (q.numRowsAffected() == 0) {
+            return std::unexpected(AppI18n::tr("Video was not found."));
+        }
+        updated += q.numRowsAffected();
+    }
+    if (!tx.commit()) {
+        return std::unexpected(formatSqlError("Could not save video", db().lastError()));
+    }
+    return updated;
+}
+
 std::expected<void, QString> Database::deleteVideo(qint64 id) {
     ScopedTransaction tx(db());
     if (!tx.active) {
@@ -642,6 +704,51 @@ std::expected<void, QString> Database::deleteVideo(qint64 id) {
     return {};
 }
 
+std::expected<QStringList, QString> Database::deleteVideos(const QList<qint64>& ids) {
+    if (ids.isEmpty()) {
+        return QStringList{};
+    }
+    ScopedTransaction tx(db());
+    if (!tx.active) {
+        return std::unexpected(formatSqlError("Transaction failed", db().lastError()));
+    }
+    QSqlQuery select(db());
+    if (!select.prepare("SELECT hash FROM videos WHERE id=?")) {
+        return std::unexpected(formatSqlError("Could not remove video", select.lastError()));
+    }
+    QSqlQuery del(db());
+    if (!del.prepare("DELETE FROM videos WHERE id=?")) {
+        return std::unexpected(formatSqlError("Could not remove video", del.lastError()));
+    }
+    QStringList hashes;
+    hashes.reserve(ids.size());
+    for (qint64 id : ids) {
+        select.bindValue(0, id);
+        if (!select.exec()) {
+            return std::unexpected(formatSqlError("Could not remove video", select.lastError()));
+        }
+        if (!select.next()) {
+            return std::unexpected(AppI18n::tr("Video was not found."));
+        }
+        const QString hash = select.value(0).toString();
+        del.bindValue(0, id);
+        if (!del.exec()) {
+            return std::unexpected(formatSqlError("Could not remove video", del.lastError()));
+        }
+        if (del.numRowsAffected() == 0) {
+            return std::unexpected(AppI18n::tr("Video was not found."));
+        }
+        hashes << hash;
+    }
+    if (auto res = pruneOrphanColors(); !res) {
+        return std::unexpected(res.error());
+    }
+    if (!tx.commit()) {
+        return std::unexpected(formatSqlError("Could not remove video", db().lastError()));
+    }
+    return hashes;
+}
+
 std::expected<void, QString> Database::addTag(qint64 id, const QString& tag) {
     const QString clean = tag.trimmed();
     if (clean.isEmpty()) {
@@ -656,6 +763,46 @@ std::expected<void, QString> Database::addTag(qint64 id, const QString& tag) {
     }
     return exec("INSERT INTO tags(video, t, t_norm) VALUES(?, ?, ?) ON CONFLICT(video, t_norm) DO NOTHING",
                 {id, clean, norm});
+}
+
+std::expected<int, QString> Database::addTag(const QList<qint64>& ids, const QString& tag) {
+    const QString clean = tag.trimmed();
+    if (clean.isEmpty()) {
+        return std::unexpected(AppI18n::tr("Tag must not be empty."));
+    }
+    if (clean.contains(',')) {
+        return std::unexpected(AppI18n::tr("Tags must not contain commas."));
+    }
+    const QString norm = normalizeKey(clean);
+    if (norm.isEmpty()) {
+        return std::unexpected(AppI18n::tr("Tag must not be empty."));
+    }
+    if (ids.isEmpty()) {
+        return 0;
+    }
+    ScopedTransaction tx(db());
+    if (!tx.active) {
+        return std::unexpected(formatSqlError("Transaction failed", db().lastError()));
+    }
+    QSqlQuery q(db());
+    if (!q.prepare("INSERT INTO tags(video, t, t_norm) VALUES(?, ?, ?)"
+                   " ON CONFLICT(video, t_norm) DO NOTHING")) {
+        return std::unexpected(formatSqlError("Could not save tag", q.lastError()));
+    }
+    int added = 0;
+    for (qint64 id : ids) {
+        q.bindValue(0, id);
+        q.bindValue(1, clean);
+        q.bindValue(2, norm);
+        if (!q.exec()) {
+            return std::unexpected(formatSqlError("Could not save tag", q.lastError()));
+        }
+        added += q.numRowsAffected();
+    }
+    if (!tx.commit()) {
+        return std::unexpected(formatSqlError("Could not save tag", db().lastError()));
+    }
+    return added;
 }
 
 std::expected<void, QString> Database::removeTag(qint64 id, const QString& tag) {
@@ -895,6 +1042,47 @@ std::expected<bool, QString> Database::addToPlaylist(qint64 playlist, qint64 vid
     return q.numRowsAffected() > 0;
 }
 
+std::expected<int, QString> Database::addToPlaylist(qint64 playlist, const QList<qint64>& ids) {
+    if (ids.isEmpty()) {
+        return 0;
+    }
+    ScopedTransaction tx(db());
+    if (!tx.active) {
+        return std::unexpected(formatSqlError("Transaction failed", db().lastError()));
+    }
+    QSqlQuery check(db());
+    if (!check.prepare("SELECT 1 FROM playlists WHERE id=?")) {
+        return std::unexpected(formatSqlError("Playlist check failed", check.lastError()));
+    }
+    check.bindValue(0, playlist);
+    if (!check.exec()) {
+        return std::unexpected(formatSqlError("Playlist check failed", check.lastError()));
+    }
+    if (!check.next()) {
+        return std::unexpected(AppI18n::tr("Playlist was not found."));
+    }
+    QSqlQuery q(db());
+    if (!q.prepare("INSERT INTO items(playlist, video, pos)"
+                   " SELECT ?, ?, coalesce(max(pos), -1) + 1 FROM items WHERE playlist=?"
+                   " ON CONFLICT(playlist, video) DO NOTHING")) {
+        return std::unexpected(formatSqlError("Playlist entry failed", q.lastError()));
+    }
+    int added = 0;
+    for (qint64 id : ids) {
+        q.bindValue(0, playlist);
+        q.bindValue(1, id);
+        q.bindValue(2, playlist);
+        if (!q.exec()) {
+            return std::unexpected(formatSqlError("Could not add video to playlist", q.lastError()));
+        }
+        added += q.numRowsAffected();
+    }
+    if (!tx.commit()) {
+        return std::unexpected(formatSqlError("Could not add video to playlist", db().lastError()));
+    }
+    return added;
+}
+
 std::expected<void, QString> Database::removeFromPlaylist(qint64 playlist, qint64 video) {
     QSqlQuery q(db());
     if (!q.prepare("DELETE FROM items WHERE playlist=? AND video=?")) {
@@ -909,6 +1097,47 @@ std::expected<void, QString> Database::removeFromPlaylist(qint64 playlist, qint6
         return std::unexpected(AppI18n::tr("Video was not found in this playlist."));
     }
     return {};
+}
+
+std::expected<int, QString> Database::removeFromPlaylist(qint64 playlist, const QList<qint64>& ids) {
+    if (ids.isEmpty()) {
+        return 0;
+    }
+    ScopedTransaction tx(db());
+    if (!tx.active) {
+        return std::unexpected(formatSqlError("Transaction failed", db().lastError()));
+    }
+    QSqlQuery check(db());
+    if (!check.prepare("SELECT 1 FROM playlists WHERE id=?")) {
+        return std::unexpected(formatSqlError("Playlist check failed", check.lastError()));
+    }
+    check.bindValue(0, playlist);
+    if (!check.exec()) {
+        return std::unexpected(formatSqlError("Playlist check failed", check.lastError()));
+    }
+    if (!check.next()) {
+        return std::unexpected(AppI18n::tr("Playlist was not found."));
+    }
+    QSqlQuery q(db());
+    if (!q.prepare("DELETE FROM items WHERE playlist=? AND video=?")) {
+        return std::unexpected(formatSqlError("Could not remove video from playlist", q.lastError()));
+    }
+    int removed = 0;
+    for (qint64 id : ids) {
+        q.bindValue(0, playlist);
+        q.bindValue(1, id);
+        if (!q.exec()) {
+            return std::unexpected(formatSqlError("Could not remove video from playlist", q.lastError()));
+        }
+        if (q.numRowsAffected() == 0) {
+            return std::unexpected(AppI18n::tr("Video was not found in this playlist."));
+        }
+        removed += q.numRowsAffected();
+    }
+    if (!tx.commit()) {
+        return std::unexpected(formatSqlError("Could not remove video from playlist", db().lastError()));
+    }
+    return removed;
 }
 
 std::expected<bool, QString> Database::moveInPlaylist(qint64 playlist, qint64 video, int delta) {

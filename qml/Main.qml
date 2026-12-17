@@ -23,6 +23,9 @@ ApplicationWindow {
     property bool scrollToTopPending: false
     property bool wasBusy: false
     property bool dropActive: false
+    property bool selectionMode: false
+    property bool selectionHadItems: false
+    property int selectionAnchor: -1
 
     readonly property string sectionHeading: {
         if (filters.section === "unwatched") return L10n.unwatched
@@ -173,6 +176,71 @@ ApplicationWindow {
         }
     }
 
+    function toggleSelectionMode(): void {
+        if (selectionMode) {
+            exitSelectionMode()
+            return
+        }
+        selectionMode = true
+        selectionAnchor = -1
+        selectionHadItems = false
+        Qt.callLater(() => {
+            if (viewMode === "grid") {
+                grid.forceActiveFocus()
+            } else {
+                listView.forceActiveFocus()
+            }
+        })
+    }
+
+    function exitSelectionMode(): void {
+        selectionMode = false
+        selectionHadItems = false
+        selectionAnchor = -1
+        lib.clearSelection()
+    }
+
+    function activateRow(row: int, modifiers: int): void {
+        if (row < 0 || row >= lib.visibleCount) {
+            return
+        }
+        const hasModifier = (modifiers & (Qt.ControlModifier | Qt.MetaModifier | Qt.ShiftModifier)) !== 0
+        if (selectionMode || hasModifier) {
+            handleSelection(row, modifiers)
+            return
+        }
+        keyboardNav = false
+        openVideoAt(row)
+    }
+
+    function handleSelection(row: int, modifiers: int): void {
+        if (row < 0 || row >= lib.visibleCount) {
+            return
+        }
+        const item = lib.get(row)
+        const id = Number(item.id || 0)
+        if (id <= 0) {
+            return
+        }
+        const shift = (modifiers & Qt.ShiftModifier) !== 0
+        if (!selectionMode) {
+            selectionMode = true
+            selectionAnchor = -1
+            selectionHadItems = lib.selectionCount > 0
+        }
+        if (shift && selectionAnchor >= 0) {
+            lib.setRangeSelected(selectionAnchor, row, true)
+        } else if (shift) {
+            if (!lib.isSelected(id)) {
+                lib.toggleSelected(id)
+            }
+            selectionAnchor = row
+        } else {
+            lib.toggleSelected(id)
+            selectionAnchor = row
+        }
+    }
+
     function filterByChannel(channelName: string): void {
         if (!channelName) {
             return
@@ -258,8 +326,14 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
     Shortcut {
         sequence: "Escape"
-        enabled: !win.modalOpen && !topBar.searchFocused && win.filterOpen
-        onActivated: win.filterOpen = false
+        enabled: !win.modalOpen && !topBar.searchFocused && (win.selectionMode || win.filterOpen)
+        onActivated: {
+            if (win.selectionMode) {
+                win.exitSelectionMode()
+            } else {
+                win.filterOpen = false
+            }
+        }
     }
 
     MainFileDialogs {
@@ -283,6 +357,7 @@ ApplicationWindow {
         }
 
         function onModelReset(): void {
+            win.selectionAnchor = -1
             const goTop = win.scrollToTopPending
             win.scrollToTopPending = false
             Qt.callLater(() => {
@@ -331,6 +406,19 @@ ApplicationWindow {
                 details.close()
                 win.currentVideo = ({})
                 win.currentRow = -1
+            }
+        }
+
+        function onSelectionChanged(): void {
+            if (win.lib.selectionCount > 0) {
+                win.selectionHadItems = true
+                if (!win.selectionMode) {
+                    win.selectionMode = true
+                }
+            } else if (win.selectionMode && win.selectionHadItems) {
+                win.selectionMode = false
+                win.selectionHadItems = false
+                win.selectionAnchor = -1
             }
         }
 
@@ -412,6 +500,7 @@ ApplicationWindow {
                 activeFilterCount: filters.activeFilterCount
                 viewMode: win.viewMode
                 sidebarCollapsed: win.sidebarCollapsed
+                selectionMode: win.selectionMode
                 onSearchCommitted: (text, sort) => {
                     win.scrollToTopPending = true
                     win.lib.search(text, sort)
@@ -421,6 +510,20 @@ ApplicationWindow {
                 onToggleSidebar: win.sidebarCollapsed = !win.sidebarCollapsed
                 onViewModeSelected: mode => win.viewMode = mode
                 onExportRequested: fileDialogs.openExport()
+                onToggleSelectionMode: win.toggleSelectionMode()
+            }
+
+            BulkActionBar {
+                id: bulkBar
+                Layout.fillWidth: true
+                Layout.preferredHeight: win.selectionMode ? implicitHeight : 0
+                visible: win.selectionMode
+                lib: win.lib
+                activePlaylistId: filters.playlist
+                onTagRequested: dialogs.openBulkTag()
+                onDeleteRequested: dialogs.openDeleteVideos(win.lib.selectionCount)
+                onExitRequested: win.exitSelectionMode()
+                onFeedback: (msg, kind) => win.showToast(msg, kind)
             }
 
             // Animiertes ausklappbares Filter-Panel
@@ -505,9 +608,9 @@ ApplicationWindow {
                             win.keyboardNav = true
                         }
                     }
-                    Keys.onReturnPressed: win.openVideoAt(currentIndex)
-                    Keys.onEnterPressed: win.openVideoAt(currentIndex)
-                    Keys.onSpacePressed: win.openVideoAt(currentIndex)
+                    Keys.onReturnPressed: win.activateRow(currentIndex, 0)
+                    Keys.onEnterPressed: win.activateRow(currentIndex, 0)
+                    Keys.onSpacePressed: win.activateRow(currentIndex, 0)
 
                     delegate: Item {
                         id: cell
@@ -532,8 +635,10 @@ ApplicationWindow {
                             videoRating: Number(cell.model.rating || 0)
                             videoTags: cell.model.tags ? String(cell.model.tags) : ""
                             isCurrent: win.keyboardNav && grid.activeFocus && grid.currentIndex === Number(cell.model.index)
+                            selectionMode: win.selectionMode
+                            selected: Boolean(cell.model.selected)
 
-                            onActivated: { win.keyboardNav = false; win.openVideoAt(Number(cell.model.index)) }
+                            onActivated: modifiers => win.activateRow(Number(cell.model.index), modifiers)
                             onPlayRequested: { win.keyboardNav = false; win.lib.play(Number(cell.model.id), String(cell.model.path || "")) }
                             onContextRequested: { win.keyboardNav = false; win.openContextAt(Number(cell.model.index)) }
                             onToggleWatchedRequested: win.toggleWatchedAt(Number(cell.model.id), Boolean(Number(cell.model.watched || 0)))
@@ -571,9 +676,9 @@ ApplicationWindow {
                             win.keyboardNav = true
                         }
                     }
-                    Keys.onReturnPressed: win.openVideoAt(currentIndex)
-                    Keys.onEnterPressed: win.openVideoAt(currentIndex)
-                    Keys.onSpacePressed: win.openVideoAt(currentIndex)
+                    Keys.onReturnPressed: win.activateRow(currentIndex, 0)
+                    Keys.onEnterPressed: win.activateRow(currentIndex, 0)
+                    Keys.onSpacePressed: win.activateRow(currentIndex, 0)
 
                     delegate: VideoListRow {
                         id: lrow
@@ -592,8 +697,10 @@ ApplicationWindow {
                         videoRating: Number(lrow.model.rating || 0)
                         videoTags: lrow.model.tags ? String(lrow.model.tags) : ""
                         isCurrent: win.keyboardNav && listView.activeFocus && listView.currentIndex === Number(lrow.model.index)
+                        selectionMode: win.selectionMode
+                        selected: Boolean(lrow.model.selected)
 
-                        onActivated: { win.keyboardNav = false; win.openVideoAt(Number(lrow.model.index)) }
+                        onActivated: modifiers => win.activateRow(Number(lrow.model.index), modifiers)
                         onPlayRequested: { win.keyboardNav = false; win.lib.play(Number(lrow.model.id), String(lrow.model.path || "")) }
                         onContextRequested: { win.keyboardNav = false; win.openContextAt(Number(lrow.model.index)) }
                         onToggleWatchedRequested: win.toggleWatchedAt(Number(lrow.model.id), Boolean(Number(lrow.model.watched || 0)))

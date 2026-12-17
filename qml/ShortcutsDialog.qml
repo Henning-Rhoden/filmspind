@@ -29,9 +29,11 @@ Dialog {
         { keys: ["Ctrl", "3"], desc: L10n.t("Top bewertete Videos", "Top rated videos") },
         { keys: ["↑", "↓", "←", "→"], desc: L10n.t("In Raster / Liste navigieren", "Navigate grid / list") },
         { keys: ["Tab"], desc: L10n.t("Fokus zum nächsten Bedienelement bewegen", "Move focus to the next control") },
-        { keys: ["Enter", "Space"], desc: L10n.t("Video-Details öffnen", "Open video details") },
+        { keys: ["Enter", "Space"], desc: L10n.t("Video-Details öffnen (im Auswahlmodus markieren)",
+                                                      "Open video details (toggle selection in selection mode)") },
         { keys: ["←", "→"], desc: L10n.t("Im Detaildialog blättern", "Browse in detail dialog") },
-        { keys: ["Esc"], desc: L10n.t("Suche leeren / Filter schließen", "Clear search / close filters") }
+        { keys: ["Esc"], desc: L10n.t("Suche leeren / Filter schließen / Auswahl beenden",
+                                         "Clear search / close filters / exit selection") }
     ]
 
     objectName: "shortcuts"

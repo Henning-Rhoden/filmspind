@@ -19,9 +19,11 @@ Rectangle {
     required property int videoRating
     required property string videoTags
     required property bool isCurrent
+    required property bool selectionMode
+    required property bool selected
     property bool compact: false
 
-    signal activated()
+    signal activated(int modifiers)
     signal playRequested()
     signal contextRequested()
     signal toggleWatchedRequested()
@@ -41,21 +43,30 @@ Rectangle {
         ? lib.thumbnailUrl(videoHash, videoPath, videoDuration)
         : ""
     readonly property string cornerUri: Icons.cornerMask(Theme.bgCanvas.toString())
+    readonly property string accessibleDesc: {
+        const parts = []
+        if (videoChannel.length > 0) parts.push(videoChannel)
+        if (selectionMode) parts.push(selected ? L10n.selectedStatus : L10n.notSelectedStatus)
+        return parts.join(" · ")
+    }
 
     radius: Theme.radiusMd
-    color: hovered ? Theme.bgSurfaceHover : Theme.bgSurface
-    border.width: (isCurrent || activeFocus) ? 2 : 1
-    border.color: isCurrent ? Theme.borderFocus
-                : (activeFocus ? Theme.accentText : (hovered ? Theme.borderStrong : Theme.borderSubtle))
+    color: selected ? Theme.accentSubtle : (hovered ? Theme.bgSurfaceHover : Theme.bgSurface)
+    border.width: (selected || isCurrent || activeFocus) ? 2 : 1
+    border.color: selected ? Theme.accentText
+                : (isCurrent ? Theme.borderFocus
+                   : (activeFocus ? Theme.accentText : (hovered ? Theme.borderStrong : Theme.borderSubtle)))
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: videoTitle
-    Accessible.description: videoChannel
-    Accessible.onPressAction: card.activated()
-    Keys.onReturnPressed: event => { card.activated(); event.accepted = true }
-    Keys.onEnterPressed: event => { card.activated(); event.accepted = true }
+    Accessible.description: accessibleDesc
+    Accessible.checkable: selectionMode
+    Accessible.checked: selected
+    Accessible.onPressAction: card.activated(0)
+    Keys.onReturnPressed: event => { card.activated(0); event.accepted = true }
+    Keys.onEnterPressed: event => { card.activated(0); event.accepted = true }
     Keys.onSpacePressed: event => {
-        if (!event.isAutoRepeat) card.activated()
+        if (!event.isAutoRepeat) card.activated(0)
         event.accepted = true
     }
     Behavior on color { ColorAnimation { duration: 110 } }
@@ -76,7 +87,7 @@ Rectangle {
             if (event.button === Qt.RightButton) {
                 card.contextRequested()
             } else {
-                card.activated()
+                card.activated(event.modifiers)
             }
         }
     }
@@ -152,7 +163,7 @@ Rectangle {
         Rectangle {
             anchors.fill: parent
             color: "#5206090d"
-            opacity: card.hovered ? 1.0 : 0.0
+            opacity: card.hovered && !card.selectionMode ? 1.0 : 0.0
             visible: opacity > 0.01
             Behavior on opacity { NumberAnimation { duration: 130 } }
 
@@ -203,12 +214,36 @@ Rectangle {
             }
         }
 
-        // Auflösungs-Badge (links oben)
+        // Auswahl-Checkbox (links oben)
+        Rectangle {
+            visible: card.selectionMode || card.selected
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.margins: 8
+            width: 22
+            height: 22
+            radius: 6
+            z: 3
+            color: card.selected ? Theme.accent : Theme.bgBadgeDark
+            border.width: 1
+            border.color: card.selected ? Theme.accent : Theme.textSecondary
+
+            Icon {
+                anchors.centerIn: parent
+                visible: card.selected
+                name: "check"
+                size: 13
+                color: "#ffffff"
+            }
+        }
+
+        // Auflösungs-Badge (links oben, unterhalb der Auswahl-Checkbox)
         Rectangle {
             visible: card.videoHeight > 0
             anchors.top: parent.top
             anchors.left: parent.left
-            anchors.margins: 8
+            anchors.topMargin: (card.selectionMode || card.selected) ? 36 : 8
+            anchors.leftMargin: 8
             height: 20
             width: resLbl.implicitWidth + 10
             radius: 5

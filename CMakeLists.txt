@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(Filmspind VERSION 0.6.4 LANGUAGES CXX)
+project(Filmspind VERSION 0.7.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -100,6 +100,7 @@ qt_add_qml_module(filmspind_core
         qml/Sidebar.qml
         qml/TopBar.qml
         qml/FilterBar.qml
+        qml/BulkActionBar.qml
         qml/VideoCard.qml
         qml/VideoListRow.qml
         qml/VideoContextMenu.qml

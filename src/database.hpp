@@ -90,8 +90,12 @@ class Database {
     [[nodiscard]] std::expected<void, QString> setRating(qint64 id, int stars);
     [[nodiscard]] std::expected<void, QString> setWatched(qint64 id, bool watched);
     [[nodiscard]] std::expected<void, QString> deleteVideo(qint64 id);
+    [[nodiscard]] std::expected<int, QString> setRating(const QList<qint64>& ids, int stars);
+    [[nodiscard]] std::expected<int, QString> setWatched(const QList<qint64>& ids, bool watched);
+    [[nodiscard]] std::expected<QStringList, QString> deleteVideos(const QList<qint64>& ids);
 
     [[nodiscard]] std::expected<void, QString> addTag(qint64 id, const QString& tag);
+    [[nodiscard]] std::expected<int, QString> addTag(const QList<qint64>& ids, const QString& tag);
     [[nodiscard]] std::expected<void, QString> removeTag(qint64 id, const QString& tag);
     [[nodiscard]] std::expected<int, QString> tagChannel(const QString& channel);
     [[nodiscard]] std::expected<void, QString> renameTag(const QString& oldTag, const QString& newTag);
@@ -102,7 +106,9 @@ class Database {
     [[nodiscard]] std::expected<void, QString> renamePlaylist(qint64 playlist, const QString& name);
     [[nodiscard]] std::expected<void, QString> deletePlaylist(qint64 playlist);
     [[nodiscard]] std::expected<bool, QString> addToPlaylist(qint64 playlist, qint64 video);
+    [[nodiscard]] std::expected<int, QString> addToPlaylist(qint64 playlist, const QList<qint64>& ids);
     [[nodiscard]] std::expected<void, QString> removeFromPlaylist(qint64 playlist, qint64 video);
+    [[nodiscard]] std::expected<int, QString> removeFromPlaylist(qint64 playlist, const QList<qint64>& ids);
     [[nodiscard]] std::expected<bool, QString> moveInPlaylist(qint64 playlist, qint64 video, int delta);
 
     [[nodiscard]] std::expected<void, QString> checkIntegrity() const;

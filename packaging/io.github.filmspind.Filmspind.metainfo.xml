@@ -47,6 +47,8 @@
       <li xml:lang="de">Lokale, sortierbare Playlists, 5-Sterne-Bewertungen und Gesehen-Status</li>
       <li>Statistics charts and export to M3U, M3U8, JSON, and CSV</li>
       <li xml:lang="de">Statistiken mit Diagrammen sowie Export nach M3U, M3U8, JSON und CSV</li>
+      <li>Multi-select in card and list views with bulk actions for rating, watched status, tags, playlists, and removal</li>
+      <li xml:lang="de">Mehrfachauswahl in Karten- und Listenansicht mit Sammelaktionen für Bewertung, Gesehen-Status, Tags, Playlists und Entfernen</li>
       <li>Accessible keyboard navigation with focus rings and screen reader metadata</li>
       <li xml:lang="de">Barrierefreie Tastaturbedienung mit Fokusrahmen und Screenreader-Metadaten</li>
     </ul>
@@ -64,6 +66,12 @@
     <category>Video</category>
   </categories>
   <releases>
+    <release version="0.7.0" date="2026-12-17">
+      <description>
+        <p>Feature release: adds multi-selection in card and list views via Ctrl/Shift click or selection mode, with a bulk action bar to rate, change watched status, add tags, add to or remove from playlists, and remove selected videos in one step. Selection is cleared on filter or search changes, and Escape exits selection mode.</p>
+        <p xml:lang="de">Feature-Release: ergänzt Mehrfachauswahl in Karten- und Listenansicht per Strg-/Shift-Klick oder Auswahlmodus mit einer Sammelleiste zum Bewerten, Ändern des Gesehen-Status, Hinzufügen von Tags, Zuordnen zu bzw. Entfernen aus Playlists und Entfernen ausgewählter Videos in einem Schritt. Filter- und Suchwechsel leeren die Auswahl, Escape beendet den Auswahlmodus.</p>
+      </description>
+    </release>
     <release version="0.6.4" date="2026-12-17">
       <description>
         <p>Bug fix release: detail navigation, position display, and playlist reordering now use the total match count, and moving an item at the loaded page edge loads the next page first. Qt standard translations are loaded for Qt Quick Controls and Dialogs and reload immediately when the UI language changes. Database writes report unknown IDs as errors, read helpers propagate SQL errors instead of returning empty results, and playlist reordering swaps only two positions in the normal case.</p>

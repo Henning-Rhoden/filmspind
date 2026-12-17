@@ -3,6 +3,22 @@
 Alle nennenswerten Änderungen an **Filmspind** werden in dieser Datei dokumentiert.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) und folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.7.0]
+
+### Hinzugefügt
+- **Mehrfachauswahl & Sammelaktionen:** Videos lassen sich in Karten- und Listenansicht per `Ctrl`-/`Shift`-Klick oder über den Auswahlmodus markieren. Die Sammelleiste zeigt die Anzahl, wählt alle gefilterten Treffer aus und führt Bewertung, Gesehen-Status, Tag hinzufügen, Playlist-Zuordnung bzw. Entfernen sowie Löschen gesammelt aus. `Esc` beendet den Auswahlmodus; Filter- und Suchwechsel leeren die Auswahl.
+- **Batch-Datenbankaktionen:** Neue transaktionale Methoden `Database::setRating(ids, ...)`, `setWatched(ids, ...)`, `addTag(ids, ...)`, `addToPlaylist(playlist, ids)`, `removeFromPlaylist(playlist, ids)` und `deleteVideos(ids)` aktualisieren mehrere Videos atomar und melden fehlende IDs als Fehler.
+- **Auswahl im Modell:** `Library` hält den Auswahlzustand (`selectionCount`, `selected`-Rolle, `isSelected`, `toggleSelected`, `setRangeSelected`, `selectAll`, `clearSelection`) und bietet Bulk-APIs mit Statusmeldungen auf Deutsch und Englisch.
+- **Barrierefreie Steuerung:** Karten und Listen-Zeilen melden im Auswahlmodus `checkable`/`checked` an Screenreader; die Sammelleiste und Menüs sind per Tastatur bedienbar, die Geschen- und Bewertungsmenüs sowie der Tag-Dialog sind zweisprachig.
+
+### Tests
+- Datenbanktest für transaktionale Batch-Aktionen inklusive Rollback bei unbekannten IDs.
+- Library-Test für Auswahl, Bereichsauswahl, Filter-Reset, „Alle auswählen“ und alle Sammelaktionen.
+- i18n-Wörterbuch um die neuen Status- und Fehlermeldungen ergänzt.
+
+### Dokumentation & Metadaten
+- Version auf `0.7.0` angehoben; `README.md`, `README.en.md`, About-Dialog, AppStream-Metadaten, Bug-Report-Vorlage und dieser Changelog aktualisiert.
+
 ## [0.6.4]
 
 ### Behoben

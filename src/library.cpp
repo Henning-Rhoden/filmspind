@@ -107,6 +107,29 @@ int Library::roleForField(QByteArrayView name) {
     return -1;
 }
 
+int Library::selectedRole() { return Qt::UserRole + static_cast<int>(Database::videoFields().size()); }
+
+void Library::applySelection(QSet<qint64> next) {
+    if (m_selected == next) {
+        return;
+    }
+    m_selected = std::move(next);
+    if (!m_rows.isEmpty()) {
+        emit dataChanged(index(0), index(rowCount() - 1), {selectedRole()});
+    }
+    emit selectionChanged();
+}
+
+QList<qint64> Library::selectedIds() const {
+    QList<qint64> ids;
+    ids.reserve(m_selected.size());
+    for (qint64 id : m_selected) {
+        ids.append(id);
+    }
+    std::sort(ids.begin(), ids.end());
+    return ids;
+}
+
 void Library::clearState() {
     m_thumbNotifyTimer.stop();
     m_thumbnails.setCacheDir({});
@@ -116,6 +139,8 @@ void Library::clearState() {
     emit thumbnailsChanged();
 
     m_dbPath.clear();
+    const bool hadSelection = !m_selected.isEmpty();
+    m_selected.clear();
     if (!m_rows.isEmpty()) {
         beginResetModel();
         m_rows.clear();
@@ -124,6 +149,9 @@ void Library::clearState() {
         emit visibleCountChanged();
     } else {
         m_rowIndex.clear();
+    }
+    if (hadSelection) {
+        emit selectionChanged();
     }
     if (m_matchedCount != 0) {
         m_matchedCount = 0;
@@ -306,10 +334,15 @@ int Library::rowCount(const QModelIndex& parent) const {
 }
 
 QVariant Library::data(const QModelIndex& index, int role) const {
+    if (!index.isValid() || index.row() < 0 || index.row() >= m_rows.size()) {
+        return {};
+    }
+    if (role == selectedRole()) {
+        return m_selected.contains(m_rows.at(index.row()).value("id").toLongLong());
+    }
     const auto& fields = Database::videoFields();
     const int fieldIndex = role - Qt::UserRole;
-    if (!index.isValid() || index.row() < 0 || index.row() >= m_rows.size() || fieldIndex < 0 ||
-        fieldIndex >= fields.size()) {
+    if (fieldIndex < 0 || fieldIndex >= fields.size()) {
         return {};
     }
     return m_rows.at(index.row()).value(QString::fromLatin1(fields.at(fieldIndex)));
@@ -318,10 +351,11 @@ QVariant Library::data(const QModelIndex& index, int role) const {
 QHash<int, QByteArray> Library::roleNames() const {
     const auto& fields = Database::videoFields();
     QHash<int, QByteArray> roles;
-    roles.reserve(fields.size());
+    roles.reserve(fields.size() + 1);
     for (int i = 0; i < fields.size(); ++i) {
         roles.insert(Qt::UserRole + i, fields.at(i));
     }
+    roles.insert(selectedRole(), QByteArrayLiteral("selected"));
     return roles;
 }
 
@@ -388,6 +422,8 @@ void Library::reload() {
         page.resize(kPageSize);
     }
     const qsizetype oldCount = m_rows.size();
+    const bool hadSelection = !m_selected.isEmpty();
+    m_selected.clear();
     beginResetModel();
     m_rows = std::move(page);
     rebuildRowIndex();
@@ -402,6 +438,9 @@ void Library::reload() {
     if (m_matchedCount != totalCount) {
         m_matchedCount = totalCount;
         emit matchedCountChanged();
+    }
+    if (hadSelection) {
+        emit selectionChanged();
     }
 }
 
@@ -925,6 +964,9 @@ bool Library::removeFromPlaylist(qint64 playlist, qint64 video) {
         return false;
     }
     reloadPlaylists();
+    if (m_selected.remove(video)) {
+        emit selectionChanged();
+    }
     if (m_filter.playlist == playlist) {
         const int idx = indexOfVideo(video);
         if (idx >= 0) {
@@ -1039,6 +1081,9 @@ bool Library::deleteVideo(qint64 id) {
         ++m_thumbnailRevision;
         emit thumbnailsChanged();
     }
+    if (m_selected.remove(id)) {
+        emit selectionChanged();
+    }
     const int idx = indexOfVideo(id);
     if (idx >= 0) {
         beginRemoveRows({}, idx, idx);
@@ -1057,5 +1102,182 @@ bool Library::deleteVideo(qint64 id) {
     reloadChannels();
     emit videoRemoved(id);
     setStatus(trLib("Removed from library (file kept on disk)."));
+    return true;
+}
+
+bool Library::isSelected(qint64 id) const { return m_selected.contains(id); }
+
+void Library::toggleSelected(qint64 id) {
+    if (!m_rowIndex.contains(id)) {
+        return;
+    }
+    QSet<qint64> next = m_selected;
+    if (next.contains(id)) {
+        next.remove(id);
+    } else {
+        next.insert(id);
+    }
+    applySelection(std::move(next));
+}
+
+void Library::setRangeSelected(int fromRow, int toRow, bool selected) {
+    if (m_rows.isEmpty()) {
+        return;
+    }
+    const int lastRow = static_cast<int>(m_rows.size()) - 1;
+    const int begin = std::clamp(std::min(fromRow, toRow), 0, lastRow);
+    const int end = std::clamp(std::max(fromRow, toRow), 0, lastRow);
+    QSet<qint64> next = m_selected;
+    for (int row = begin; row <= end; ++row) {
+        const qint64 id = m_rows.at(row).value("id").toLongLong();
+        if (selected) {
+            next.insert(id);
+        } else {
+            next.remove(id);
+        }
+    }
+    applySelection(std::move(next));
+}
+
+void Library::clearSelection() { applySelection({}); }
+
+void Library::selectAll() {
+    if (!m_db.isOpen()) {
+        return;
+    }
+    auto res = m_db.queryVideos(m_filter, -1, 0);
+    if (!res) {
+        emit error(res.error());
+        return;
+    }
+    QSet<qint64> next;
+    next.reserve(res->size());
+    for (const QVariantMap& row : *res) {
+        const qint64 id = row.value("id").toLongLong();
+        if (id > 0) {
+            next.insert(id);
+        }
+    }
+    applySelection(std::move(next));
+}
+
+bool Library::bulkSetWatched(bool watched) {
+    if (m_selected.isEmpty()) {
+        return false;
+    }
+    const QList<qint64> ids = selectedIds();
+    auto res = m_db.setWatched(ids, watched);
+    if (!res) {
+        emit error(res.error());
+        return false;
+    }
+    reloadStats();
+    reload();
+    setStatus(watched ? trLib("Marked %1 videos as watched.").arg(ids.size())
+                      : trLib("Marked %1 videos as unwatched.").arg(ids.size()));
+    return true;
+}
+
+bool Library::bulkRate(int stars) {
+    if (m_selected.isEmpty()) {
+        return false;
+    }
+    const int clamped = std::clamp(stars, 0, 5);
+    const QList<qint64> ids = selectedIds();
+    auto res = m_db.setRating(ids, clamped);
+    if (!res) {
+        emit error(res.error());
+        return false;
+    }
+    reloadStats();
+    reload();
+    if (clamped == 0) {
+        setStatus(trLib("Cleared rating for %1 videos.").arg(ids.size()));
+    } else {
+        setStatus(trLib("Rated %1 videos with %2 stars.").arg(ids.size()).arg(clamped));
+    }
+    return true;
+}
+
+bool Library::bulkAddTag(const QString& tag) {
+    if (m_selected.isEmpty()) {
+        return false;
+    }
+    const QList<qint64> ids = selectedIds();
+    auto res = m_db.addTag(ids, tag);
+    if (!res) {
+        emit error(res.error());
+        return false;
+    }
+    reloadTags();
+    reload();
+    setStatus(trLib("Added tag to %1 videos.").arg(ids.size()));
+    return true;
+}
+
+int Library::bulkAddToPlaylist(qint64 playlist) {
+    if (m_selected.isEmpty()) {
+        return -1;
+    }
+    const QList<qint64> ids = selectedIds();
+    auto res = m_db.addToPlaylist(playlist, ids);
+    if (!res) {
+        emit error(res.error());
+        return -1;
+    }
+    reloadPlaylists();
+    reload();
+    if (*res > 0) {
+        setStatus(trLib("Added %1 videos to playlist.").arg(*res));
+    } else {
+        setStatus(trLib("Video is already in this playlist."));
+    }
+    return *res;
+}
+
+bool Library::bulkRemoveFromPlaylist(qint64 playlist) {
+    if (m_selected.isEmpty()) {
+        return false;
+    }
+    const QList<qint64> ids = selectedIds();
+    auto res = m_db.removeFromPlaylist(playlist, ids);
+    if (!res) {
+        emit error(res.error());
+        return false;
+    }
+    reloadPlaylists();
+    reload();
+    setStatus(trLib("Removed %1 videos from playlist.").arg(*res));
+    return true;
+}
+
+bool Library::bulkDelete() {
+    if (m_selected.isEmpty()) {
+        return false;
+    }
+    const QList<qint64> ids = selectedIds();
+    auto res = m_db.deleteVideos(ids);
+    if (!res) {
+        emit error(res.error());
+        return false;
+    }
+    if (!res->isEmpty()) {
+        for (const QString& hash : *res) {
+            m_thumbnails.remove(hash);
+            ++m_hashThumbEpochs[hash];
+        }
+        ++m_thumbnailRevision;
+        emit thumbnailsChanged();
+    }
+    reloadStats();
+    reloadColors();
+    reloadTags();
+    reloadPlaylists();
+    reloadChannels();
+    reload();
+    for (qint64 id : ids) {
+        emit videoRemoved(id);
+    }
+    setStatus(trLib("Removed %1 videos from library (files kept on disk).").arg(ids.size()));
     return true;
 }

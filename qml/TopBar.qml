@@ -15,6 +15,7 @@ Rectangle {
     property int activeFilterCount: 0
     property string viewMode: "grid"
     property bool sidebarCollapsed: false
+    property bool selectionMode: false
 
     readonly property string searchText: queryInput.text
     readonly property int sortIndex: Math.max(0, sortBox.currentIndex)
@@ -26,6 +27,7 @@ Rectangle {
     signal toggleSidebar()
     signal viewModeSelected(string mode)
     signal exportRequested()
+    signal toggleSelectionMode()
 
     objectName: "topBar"
     color: Theme.bgTopBar
@@ -458,6 +460,17 @@ Rectangle {
                     ToolTip.text: L10n.listViewTip
                 }
             }
+        }
+
+        // Mehrfachauswahl ein-/ausschalten
+        AppButton {
+            Layout.preferredWidth: 36
+            Layout.preferredHeight: 36
+            iconName: "checkSquare"
+            variant: topBar.selectionMode ? "accentSubtle" : "secondary"
+            active: topBar.selectionMode
+            tooltip: topBar.selectionMode ? L10n.exitSelectionMode : L10n.selectMode
+            onClicked: topBar.toggleSelectionMode()
         }
 
         // Export-Button

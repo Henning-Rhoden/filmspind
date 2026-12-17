@@ -25,6 +25,7 @@ QtObject {
         trash: '<polyline points="4 6.5 20 6.5"/><path d="M18.5 6.5l-.8 12.2a1.8 1.8 0 0 1-1.8 1.8H8.1a1.8 1.8 0 0 1-1.8-1.8L5.5 6.5"/><path d="M9.5 6.5V4.5A1.5 1.5 0 0 1 11 3h2a1.5 1.5 0 0 1 1.5 1.5v2"/>',
         edit: '<path d="M14.8 4.8l4.4 4.4L8.4 20H4v-4.4L14.8 4.8z"/>',
         check: '<polyline points="4.5 12.5 9.8 17.8 19.5 6.8"/>',
+        checkSquare: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><polyline points="8 12.2 10.8 15 16 9.2"/>',
         external: '<path d="M15 4h5v5"/><line x1="10" y1="14" x2="20" y2="4"/><path d="M18.5 13.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7A1.5 1.5 0 0 1 5 5.5h5.5"/>',
         more: '<circle cx="12" cy="5.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="18.5" r="1.4"/>',
         clock: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>',

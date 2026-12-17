@@ -34,6 +34,7 @@ class Library : public QAbstractListModel {
     Q_PROPERTY(qint64 totalSize READ totalSize NOTIFY statsChanged)
     Q_PROPERTY(int visibleCount READ visibleCount NOTIFY visibleCountChanged)
     Q_PROPERTY(int matchedCount READ matchedCount NOTIFY matchedCountChanged)
+    Q_PROPERTY(int selectionCount READ selectionCount NOTIFY selectionChanged)
     Q_PROPERTY(bool hasMore READ hasMore NOTIFY hasMoreChanged)
     Q_PROPERTY(int pageSize READ pageSize CONSTANT)
     Q_PROPERTY(bool playlistFiltered READ playlistFiltered NOTIFY filterChanged)
@@ -86,6 +87,7 @@ class Library : public QAbstractListModel {
     [[nodiscard]] qint64 totalSize() const { return m_totalSize; }
     [[nodiscard]] int visibleCount() const { return static_cast<int>(m_rows.size()); }
     [[nodiscard]] int matchedCount() const { return m_matchedCount; }
+    [[nodiscard]] int selectionCount() const { return static_cast<int>(m_selected.size()); }
     [[nodiscard]] bool hasMore() const { return m_hasMore; }
     [[nodiscard]] int pageSize() const { return kPageSize; }
     [[nodiscard]] bool playlistFiltered() const { return m_playlistFiltered; }
@@ -131,6 +133,18 @@ class Library : public QAbstractListModel {
     Q_INVOKABLE bool setWatched(qint64 id, bool watched);
     Q_INVOKABLE bool deleteVideo(qint64 id);
 
+    Q_INVOKABLE bool isSelected(qint64 id) const;
+    Q_INVOKABLE void toggleSelected(qint64 id);
+    Q_INVOKABLE void setRangeSelected(int fromRow, int toRow, bool selected);
+    Q_INVOKABLE void clearSelection();
+    Q_INVOKABLE void selectAll();
+    Q_INVOKABLE bool bulkSetWatched(bool watched);
+    Q_INVOKABLE bool bulkRate(int stars);
+    Q_INVOKABLE bool bulkAddTag(const QString& tag);
+    Q_INVOKABLE int bulkAddToPlaylist(qint64 playlist);
+    Q_INVOKABLE bool bulkRemoveFromPlaylist(qint64 playlist);
+    Q_INVOKABLE bool bulkDelete();
+
     Q_INVOKABLE bool exportTo(const QUrl& file);
     Q_INVOKABLE void play(qint64 id, const QString& path);
     Q_INVOKABLE void openSourceUrl(const QString& rawUrl);
@@ -154,6 +168,7 @@ class Library : public QAbstractListModel {
     void statsChanged();
     void visibleCountChanged();
     void matchedCountChanged();
+    void selectionChanged();
     void hasMoreChanged();
     void filterChanged();
     void progressChanged();
@@ -170,7 +185,10 @@ class Library : public QAbstractListModel {
 
   private:
     static int roleForField(QByteArrayView name);
+    static int selectedRole();
     static constexpr int kPageSize = 100;
+    void applySelection(QSet<qint64> next);
+    [[nodiscard]] QList<qint64> selectedIds() const;
     void rebuildRowIndex();
     [[nodiscard]] bool computePlaylistFiltered() const;
     void updatePlaylistFiltered();
@@ -193,6 +211,7 @@ class Library : public QAbstractListModel {
     Database m_db;
     QList<QVariantMap> m_rows;
     QHash<qint64, int> m_rowIndex;
+    QSet<qint64> m_selected;
     int m_matchedCount{};
     bool m_hasMore{};
     QString m_text{};

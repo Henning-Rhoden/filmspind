@@ -672,3 +672,55 @@ TEST_CASE("Database Leshelfer melden Fehler bei geschlossener Bibliothek", "[dat
     CHECK(db.titleByVideoId(QString()).value_or(QStringLiteral("x")).isEmpty());
     CHECK(db.idByHash(QString()).value_or(-1) == 0);
 }
+
+TEST_CASE("Database Batch-Aktionen sind transaktional", "[database][bulk]") {
+    Database db;
+    REQUIRE(db.open(":memory:").has_value());
+    const auto summary = db.batchInsert({
+        makeItem("/v/a.mp4", "ha", "Alpha Eins"),
+        makeItem("/v/b.mp4", "hb", "Beta Zwei"),
+        makeItem("/v/c.mp4", "hc", "Gamma Drei"),
+    });
+    REQUIRE(summary.added == 3);
+    REQUIRE(summary.insertedIds.size() == 3);
+    const qint64 idA = summary.insertedIds.at(0);
+    const qint64 idB = summary.insertedIds.at(1);
+    const qint64 idC = summary.insertedIds.at(2);
+
+    REQUIRE(db.setRating({idA, idB}, 5).value() == 2);
+    CHECK(db.videoById(idA)->value("rating").toInt() == 5);
+    CHECK(db.videoById(idB)->value("rating").toInt() == 5);
+    CHECK(db.videoById(idC)->value("rating").toInt() == 0);
+    CHECK_FALSE(db.setRating({idA, 999999}, 1).has_value());
+    CHECK(db.videoById(idA)->value("rating").toInt() == 5);
+
+    REQUIRE(db.setWatched({idA, idB}, true).value() == 2);
+    CHECK(db.videoById(idA)->value("watched").toInt() == 1);
+    CHECK(db.videoById(idB)->value("watched").toInt() == 1);
+    CHECK_FALSE(db.setWatched({idA, 999999}, false).has_value());
+    CHECK(db.videoById(idA)->value("watched").toInt() == 1);
+
+    REQUIRE(db.addTag({idA, idB, idC}, "Batch").value() == 3);
+    CHECK(db.addTag({idA, idB}, "Batch").value() == 0);
+    CHECK_FALSE(db.addTag({idA}, "a,b").has_value());
+    CHECK_FALSE(db.addTag({idA, 999999}, "Anders").has_value());
+
+    const auto list = db.createPlaylist("BatchList");
+    REQUIRE(list.has_value());
+    CHECK(db.addToPlaylist(*list, {idA, idB, idC}).value() == 3);
+    CHECK(db.addToPlaylist(*list, {idA, idB}).value() == 0);
+    CHECK_FALSE(db.addToPlaylist(*list, {idA, 999999}).has_value());
+    CHECK_FALSE(db.addToPlaylist(999999, {idA}).has_value());
+    CHECK(db.removeFromPlaylist(*list, {idA, idB}).value() == 2);
+    CHECK_FALSE(db.removeFromPlaylist(*list, {idA}).has_value());
+
+    const auto hashes = db.deleteVideos({idA, idB});
+    REQUIRE(hashes.has_value());
+    REQUIRE(hashes->size() == 2);
+    CHECK(hashes->contains("ha"));
+    CHECK(hashes->contains("hb"));
+    CHECK(db.videoById(idA)->isEmpty());
+    CHECK(db.videoById(idB)->isEmpty());
+    CHECK_FALSE(db.deleteVideos({idA}).has_value());
+    CHECK(db.checkIntegrity().has_value());
+}

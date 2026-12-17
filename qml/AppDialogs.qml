@@ -12,7 +12,8 @@ Item {
     property Item dialogParent: null
 
     readonly property bool anyOpen: newListDlg.visible || renameListDlg.visible ||
-                                    deleteListDlg.visible || deleteVideoDlg.visible
+                                    deleteListDlg.visible || deleteVideoDlg.visible ||
+                                    bulkTagDlg.visible || bulkDeleteDlg.visible
 
     signal playlistDeleted(int playlistId)
     signal feedback(string message, string kind)
@@ -43,6 +44,18 @@ Item {
         deleteVideoDlg.videoId = videoId
         deleteVideoDlg.videoTitle = title
         deleteVideoDlg.open()
+    }
+
+    function openBulkTag(): void {
+        bulkTagDlg.videoCount = root.lib.selectionCount
+        bulkTagField.clear()
+        bulkTagDlg.open()
+        Qt.callLater(() => bulkTagField.forceActiveFocus())
+    }
+
+    function openDeleteVideos(count: int): void {
+        bulkDeleteDlg.videoCount = count
+        bulkDeleteDlg.open()
     }
 
     component StudioModal: Dialog {
@@ -314,6 +327,105 @@ Item {
 
         onConfirmed: {
             if (root.lib.deleteVideo(videoId)) {
+                root.feedback(L10n.t("Aus Bibliothek entfernt", "Removed from library"), "info")
+                accept()
+            }
+        }
+    }
+
+    StudioModal {
+        id: bulkTagDlg
+        property int videoCount: 0
+        heading: L10n.bulkTag
+        iconName: "tag"
+        confirmText: L10n.add
+        confirmEnabled: bulkTagField.text.trim().length > 0 &&
+                        bulkTagField.text.indexOf(",") < 0
+
+        Label {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+            font.pixelSize: 13
+            lineHeight: 1.35
+            color: Theme.textSecondary
+            text: L10n.t("Tag für %1 Videos hinzufügen:", "Add tag to %1 videos:")
+                      .replace("%1", () => String(bulkTagDlg.videoCount))
+        }
+
+        TextField {
+            id: bulkTagField
+            Layout.fillWidth: true
+            Layout.preferredHeight: 36
+            font.pixelSize: 13
+            color: Theme.textPrimary
+            leftPadding: 11
+            rightPadding: 11
+            verticalAlignment: TextInput.AlignVCenter
+            Accessible.name: L10n.addTagPlaceholder
+            background: Rectangle {
+                radius: Theme.radiusSm
+                color: Theme.bgInput
+                border.width: 1
+                border.color: bulkTagField.activeFocus
+                              ? Theme.borderAccent
+                              : (bulkTagField.text.indexOf(",") >= 0 ? Theme.danger : Theme.borderDefault)
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.left: parent.left; anchors.leftMargin: 11
+                anchors.right: parent.right; anchors.rightMargin: 11
+                visible: bulkTagField.text.length === 0 && !bulkTagField.preeditText
+                text: L10n.addTagPlaceholder
+                elide: Text.ElideRight
+                font.pixelSize: 13
+                color: Theme.textMuted
+            }
+            onAccepted: if (bulkTagDlg.confirmEnabled) bulkTagDlg.confirmed()
+        }
+
+        Label {
+            Layout.fillWidth: true
+            visible: bulkTagField.text.indexOf(",") >= 0
+            text: L10n.tagCommaHint
+            wrapMode: Text.Wrap
+            font.pixelSize: 11
+            color: Theme.danger
+        }
+
+        onConfirmed: {
+            if (root.lib.bulkAddTag(bulkTagField.text.trim())) {
+                root.feedback(L10n.t("Tag hinzugefügt", "Tag added"), "success")
+                accept()
+            }
+        }
+        onClosed: bulkTagField.clear()
+    }
+
+    StudioModal {
+        id: bulkDeleteDlg
+        property int videoCount: 0
+        preferredWidth: 460
+        heading: L10n.t("Videos entfernen?", "Remove videos?")
+        iconName: "trash"
+        iconTint: Theme.danger
+        confirmText: L10n.bulkRemove
+        confirmVariant: "dangerSolid"
+
+        Label {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+            font.pixelSize: 13
+            lineHeight: 1.35
+            color: Theme.textSecondary
+            text: L10n.t("%1 Videos aus der Bibliothek entfernen? Die Videodateien auf der Festplatte bleiben unverändert erhalten.",
+                         "Remove %1 videos from the library? The video files on disk stay unchanged.")
+                      .replace("%1", () => String(bulkDeleteDlg.videoCount))
+        }
+
+        onConfirmed: {
+            if (root.lib.bulkDelete()) {
                 root.feedback(L10n.t("Aus Bibliothek entfernt", "Removed from library"), "info")
                 accept()
             }

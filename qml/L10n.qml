@@ -286,6 +286,25 @@ QtObject {
     readonly property string noImportsYet: t("Noch keine Importe vorhanden.", "No imports yet.")
     readonly property string importsWord: t("Importe", "Imports")
 
+    // Selection / bulk actions
+    readonly property string selectMode: t("Auswählen", "Select")
+    readonly property string exitSelectionMode: t("Auswahl beenden", "Exit selection")
+    readonly property string selectAll: t("Alle auswählen", "Select all")
+    readonly property string selectAllShort: t("Alle", "All")
+    readonly property string clearSelection: t("Auswahl aufheben", "Clear selection")
+    readonly property string clearSelectionShort: t("Aufheben", "Clear")
+    readonly property string selectedCount: t("%1 ausgewählt", "%1 selected")
+    readonly property string selectedStatus: t("Ausgewählt", "Selected")
+    readonly property string notSelectedStatus: t("Nicht ausgewählt", "Not selected")
+    readonly property string bulkRate: t("Bewerten", "Rate")
+    readonly property string bulkWatched: t("Gesehen-Status", "Watched status")
+    readonly property string bulkTag: t("Tag hinzufügen", "Add tag")
+    readonly property string bulkPlaylist: t("Playlist", "Playlist")
+    readonly property string bulkRemove: t("Entfernen", "Remove")
+    readonly property string removeFromCurrentPlaylist: t("Aus aktueller Playlist entfernen",
+                                                           "Remove from current playlist")
+    readonly property string unrated: t("Unbewertet", "Unrated")
+
     // Pagination / empty states / misc
     readonly property string searchChip: t("Suche", "Search")
     readonly property string shownCount: t("%1 angezeigt", "%1 shown")

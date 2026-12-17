@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <code>Version 0.6.4</code> · <code>GNU GPL-3.0-or-later</code> · <code>C++23</code> · <code>Qt 6.8+</code> · <code>SQLite FTS5</code> · <code>Linux</code>
+  <code>Version 0.7.0</code> · <code>GNU GPL-3.0-or-later</code> · <code>C++23</code> · <code>Qt 6.8+</code> · <code>SQLite FTS5</code> · <code>Linux</code>
 </p>
 
 <p align="center">
@@ -39,6 +39,7 @@ Filmspind indexiert lokal gespeicherte Videodateien (z. B. aus `yt-dlp`) in eine
 - **Hybrider `yt-dlp`-Updater** – Zeigt Version, Quelle, `ffmpeg`- und JS-Runtime-Status (`deno` / `node` / `quickjs`) in den Dialogen *Downloads* und *Einstellungen*. Ein Klick auf **Aktualisieren** führt bei beschreibbarem Binary `yt-dlp --update` aus; bei schreibgeschützten Installationen (z. B. Flatpak `/app/bin` oder System-Paketmanager) lädt Filmspind automatisch das neueste offizielle Release mit **SHA-256-Prüfung** nach `$XDG_DATA_HOME/Filmspind/bin/yt-dlp` (inkl. *Zurücksetzen*-Option).
 - **Vorab-Duplikaterkennung & zuverlässiger Import** – Rekursiver Ordner-Import (ohne Symlink-Schleifen) per Dialog oder Drag & Drop mit Batch-Commits, Fortschrittsanzeige und Abbruch. Metadaten (inkl. YouTube-`video_id` und `source_url`) stammen aus `yt-dlp`-`.info.json`-Dateien und `ffprobe`. Bereits vorhandene Videos werden **vor** dem Download anhand der Video-ID erkannt; identische lokale Dateien per SHA-256 (1-MiB-Streaming), verschobene Dateien automatisch nachgezogen (inkl. Schutz für abgezogene Wechselmedien).
 - **Schnellaktionen & aktiver Filterfluss** – 1-Klick-Gesehen-Toggle direkt auf Karte und Listen-Zeile, Klick auf Kanalname oder Tag-Pill zum sofortigen Filtern, **aktive Filter-Chips** auch bei geschlossenem Filter-Panel (behält beim Zurücksetzen die aktive Ansicht bzw. Playlist bei), dezente **Toast-Benachrichtigungen** sowie **Ordner-Import per Drag & Drop**. Beim erfolgreichen Start der Wiedergabe im System-Player wird das Video automatisch als gesehen markiert und aus *Ungesehen* entfernt.
+- **Mehrfachauswahl & Sammelaktionen** – Videos per `Ctrl`-/`Shift`-Klick oder über den Auswahlmodus in Karten- und Listenansicht markieren. Die Sammelleiste zeigt die Anzahl, wählt alle Treffer aus und erlaubt Bewerten, Gesehen-Status, Tag hinzufügen, Playlist-Zuordnung bzw. Entfernen sowie Löschen in einem Schritt. `Esc` beendet den Auswahlmodus; Filter- und Suchwechsel heben die Auswahl sicher auf.
 - **Barrierefreie Tastaturbedienung** – Alle benutzerdefinierten Schaltflächen, Karten, Listen-Zeilen, Chips, Playlist-Aktionen und Dialog-Bedienelemente sind per `Tab` fokussierbar, mit `Enter`/`Leertaste` bedienbar und mit sichtbarem Fokusrahmen sowie `Accessible`-Metadaten für Screenreader ausgestattet. Playlist-Aktionen werden auch bei Tastaturfokus eingeblendet.
 - **Echte Video-Thumbnails mit XDG-Cache** – Liest `yt-dlp`-Sidecar-Bilder (`.webp`, `.jpg`, `.jpeg`, `.png`) oder extrahiert optional ein Vorschaubild über `ffmpeg`, skaliert asynchron auf maximal 480×270 JPEG und speichert atomar im Cache. Cache-Größe lässt sich in den **Einstellungen** (`Ctrl+,`) einsehen und mit einem Klick leeren.
 - **Blitzschnelle Suche & Filter** – SQLite-FTS5-Volltextsuche (diakritik-insensitiv, Prefix, `#tag`-Syntax) mit Debounce und `Esc`-Reset sowie ein animiertes Filter-Panel mit Zähler-Badge (Kanal, Tags mit UND/ODER, Dauer, Auflösung, Gesehen-Status, Bewertung inkl. *Unbewertet*, Importdatum). Sidebar-Ansichten und Filter-Panel nutzen denselben Filterzustand: Ein Klick auf eine Sidebar-Ansicht setzt widersprechende Status- oder Bewertungsfilter zurück; umgekehrt hebt eine manuelle Auswahl im Filter-Panel eine widersprechende Sidebar-Ansicht auf.
@@ -78,10 +79,11 @@ Filmspind indexiert lokal gespeicherte Videodateien (z. B. aus `yt-dlp`) in eine
 | `Ctrl+1` / `2` / `3` | *Alle Videos* / *Ungesehen* / *Top bewertet* |
 | `Ctrl+,` | Einstellungen öffnen |
 | `F1` | Tastenkürzel-Übersicht öffnen |
-| `Esc` | Suchfeld leeren oder Filterleiste schließen |
+| `Esc` | Suchfeld leeren, Filterleiste schließen oder Auswahlmodus beenden |
 | `Pfeiltasten` | Navigation im Raster, in der Liste oder im Detaildialog (`←`/`→`) |
 | `Tab` | Fokus zum nächsten Bedienelement bewegen |
-| `Enter` / `Space` | Ausgewähltes Video in der Detailansicht öffnen |
+| `Enter` / `Space` | Video in der Detailansicht öffnen oder im Auswahlmodus markieren |
+| `Strg` / `Shift` + Klick | Video auswählen bzw. Bereich markieren |
 | `Ctrl+Q` | Anwendung beenden |
 
 ---
@@ -196,7 +198,7 @@ filmspind/
 │   ├── downloader.{hpp,cpp} # yt-dlp-Warteschlange und Prozesssteuerung
 │   ├── downloader_update.cpp # Updater, Redirect-Prüfung und SHA-256-Installation
 │   └── yt_dlp_util.{hpp,cpp} # URL-, Format-, Fortschritts- und Prüfsummenhelfer
-├── qml/                     # 36 QML-Komponenten & Singletons (inkl. Dialog-Sektionen) + icons/ui/ (48 SVG-Icons)
+├── qml/                     # 37 QML-Komponenten & Singletons (inkl. Dialog-Sektionen) + icons/ui/ (48 SVG-Icons)
 ├── tests/                   # Catch2-Unit-Tests (inkl. Offline-Downloader-Tests) & QuickTest
 ├── packaging/               # Icons (SVG/PNG), .desktop, AppStream XML, Flatpak, AppImage
 ├── .github/                 # CI-Workflow und Issue-/PR-Templates

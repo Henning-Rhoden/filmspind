@@ -673,3 +673,150 @@ TEST_CASE("Library play markiert Video nach erfolgreichem Öffnen als gesehen", 
     CHECK(lib.visibleCount() == 1);
     CHECK(errorSpy.count() == 1);
 }
+
+TEST_CASE("Library Auswahl und Sammelaktionen", "[library][selection][bulk]") {
+    QTemporaryDir dir;
+    REQUIRE(dir.isValid());
+    const QString dbPath = dir.filePath("bulk.db");
+    {
+        Database db;
+        REQUIRE(db.open(dbPath).has_value());
+        REQUIRE(db.batchInsert({
+                                   ImportItem{.media = Media{.path = QStringLiteral("/v/a.mp4"),
+                                                             .title = QStringLiteral("Alpha Eins"),
+                                                             .channel = QStringLiteral("Kanal"),
+                                                             .description = QString(),
+                                                             .hash = QStringLiteral("ha"),
+                                                             .duration = 60.0,
+                                                             .fps = 30.0,
+                                                             .width = 1280,
+                                                             .height = 720,
+                                                             .size = 1024},
+                                              .oldPathMissing = false},
+                                   ImportItem{.media = Media{.path = QStringLiteral("/v/b.mp4"),
+                                                             .title = QStringLiteral("Beta Zwei"),
+                                                             .channel = QStringLiteral("Kanal"),
+                                                             .description = QString(),
+                                                             .hash = QStringLiteral("hb"),
+                                                             .duration = 60.0,
+                                                             .fps = 30.0,
+                                                             .width = 1280,
+                                                             .height = 720,
+                                                             .size = 1024},
+                                              .oldPathMissing = false},
+                                   ImportItem{.media = Media{.path = QStringLiteral("/v/c.mp4"),
+                                                             .title = QStringLiteral("Gamma Drei"),
+                                                             .channel = QStringLiteral("Kanal"),
+                                                             .description = QString(),
+                                                             .hash = QStringLiteral("hc"),
+                                                             .duration = 60.0,
+                                                             .fps = 30.0,
+                                                             .width = 1280,
+                                                             .height = 720,
+                                                             .size = 1024},
+                                              .oldPathMissing = false},
+                               })
+                    .added == 3);
+    }
+
+    Library lib;
+    REQUIRE(lib.open(dbPath, dir.filePath("thumbs")).has_value());
+    REQUIRE(lib.rowCount() == 3);
+    REQUIRE(lib.matchedCount() == 3);
+
+    const auto roleNames = lib.roleNames();
+    const int selectedRole = roleNames.key(QByteArrayLiteral("selected"), -1);
+    REQUIRE(selectedRole >= Qt::UserRole);
+    const qint64 id0 = lib.get(0).value("id").toLongLong();
+    const qint64 id2 = lib.get(2).value("id").toLongLong();
+
+    QSignalSpy selectionSpy(&lib, &Library::selectionChanged);
+    REQUIRE(lib.selectionCount() == 0);
+    REQUIRE_FALSE(lib.isSelected(id0));
+    REQUIRE_FALSE(lib.data(lib.index(0), selectedRole).toBool());
+
+    lib.toggleSelected(id0);
+    REQUIRE(lib.selectionCount() == 1);
+    REQUIRE(lib.isSelected(id0));
+    REQUIRE(lib.data(lib.index(0), selectedRole).toBool());
+    REQUIRE(selectionSpy.count() >= 1);
+
+    lib.setRangeSelected(0, 2, true);
+    REQUIRE(lib.selectionCount() == 3);
+    lib.setRangeSelected(0, 1, false);
+    REQUIRE(lib.selectionCount() == 1);
+    REQUIRE(lib.isSelected(id2));
+
+    lib.clearSelection();
+    REQUIRE(lib.selectionCount() == 0);
+    lib.selectAll();
+    REQUIRE(lib.selectionCount() == 3);
+
+    // Filterwechsel leert die Auswahl, damit keine unsichtbaren Videos betroffen sind.
+    lib.search("Alpha Eins", 0);
+    REQUIRE(lib.selectionCount() == 0);
+    lib.selectAll();
+    REQUIRE(lib.selectionCount() == 1);
+    lib.search("", 0);
+    REQUIRE(lib.selectionCount() == 0);
+    REQUIRE(lib.rowCount() == 3);
+
+    // Sammelaktionen
+    lib.selectAll();
+    REQUIRE(lib.bulkSetWatched(true));
+    REQUIRE(lib.selectionCount() == 0);
+    for (int i = 0; i < lib.rowCount(); ++i) {
+        CHECK(lib.get(i).value("watched").toInt() == 1);
+    }
+
+    lib.selectAll();
+    REQUIRE(lib.bulkRate(4));
+    REQUIRE(lib.selectionCount() == 0);
+    for (int i = 0; i < lib.rowCount(); ++i) {
+        CHECK(lib.get(i).value("rating").toInt() == 4);
+    }
+
+    lib.selectAll();
+    REQUIRE(lib.bulkAddTag("Batch"));
+    REQUIRE(lib.selectionCount() == 0);
+    for (int i = 0; i < lib.rowCount(); ++i) {
+        CHECK(lib.get(i).value("tags").toString().contains("Batch"));
+    }
+
+    REQUIRE(lib.createPlaylist("BatchList"));
+    const qint64 playlistId = lib.playlists().first().toMap().value("id").toLongLong();
+    lib.selectAll();
+    REQUIRE(lib.bulkAddToPlaylist(playlistId) == 3);
+    REQUIRE(lib.selectionCount() == 0);
+    lib.selectAll();
+    REQUIRE(lib.bulkAddToPlaylist(playlistId) == 0);
+    lib.selectAll();
+    REQUIRE(lib.bulkAddToPlaylist(999999) == -1);
+    REQUIRE(lib.selectionCount() == 3);
+    lib.clearSelection();
+
+    lib.setFilter({{"playlist", playlistId}});
+    REQUIRE(lib.rowCount() == 3);
+    lib.selectAll();
+    REQUIRE(lib.bulkRemoveFromPlaylist(playlistId));
+    REQUIRE(lib.selectionCount() == 0);
+    REQUIRE(lib.rowCount() == 0);
+    lib.setFilter({});
+    REQUIRE(lib.rowCount() == 3);
+
+    lib.clearSelection();
+    REQUIRE_FALSE(lib.bulkSetWatched(false));
+    REQUIRE_FALSE(lib.bulkRate(3));
+    REQUIRE_FALSE(lib.bulkAddTag("Leer"));
+    REQUIRE(lib.bulkAddToPlaylist(playlistId) == -1);
+    REQUIRE_FALSE(lib.bulkRemoveFromPlaylist(playlistId));
+    REQUIRE_FALSE(lib.bulkDelete());
+
+    lib.selectAll();
+    QSignalSpy removedSpy(&lib, &Library::videoRemoved);
+    REQUIRE(lib.bulkDelete());
+    REQUIRE(lib.selectionCount() == 0);
+    REQUIRE(removedSpy.count() == 3);
+    REQUIRE(lib.totalCount() == 0);
+    REQUIRE(lib.rowCount() == 0);
+}

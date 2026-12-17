@@ -20,8 +20,10 @@ Rectangle {
     required property int videoRating
     required property string videoTags
     required property bool isCurrent
+    required property bool selectionMode
+    required property bool selected
 
-    signal activated()
+    signal activated(int modifiers)
     signal playRequested()
     signal contextRequested()
     signal toggleWatchedRequested()
@@ -43,22 +45,31 @@ Rectangle {
     // Nicht an animierte row.color binden (vermeidet SVG-Neuerzeugung pro Hover-Frame)
     readonly property string cornerUri: Icons.cornerMask(
         (hovered ? Theme.bgSurfaceHover : Theme.bgSurface).toString())
+    readonly property string accessibleDesc: {
+        const parts = []
+        if (videoChannel.length > 0) parts.push(videoChannel)
+        if (selectionMode) parts.push(selected ? L10n.selectedStatus : L10n.notSelectedStatus)
+        return parts.join(" · ")
+    }
 
     height: 76
     radius: Theme.radiusMd
-    color: hovered ? Theme.bgSurfaceHover : Theme.bgSurface
-    border.width: (isCurrent || activeFocus) ? 2 : 1
-    border.color: isCurrent ? Theme.borderFocus
-                : (activeFocus ? Theme.accentText : (hovered ? Theme.borderStrong : Theme.borderSubtle))
+    color: selected ? Theme.accentSubtle : (hovered ? Theme.bgSurfaceHover : Theme.bgSurface)
+    border.width: (selected || isCurrent || activeFocus) ? 2 : 1
+    border.color: selected ? Theme.accentText
+                : (isCurrent ? Theme.borderFocus
+                   : (activeFocus ? Theme.accentText : (hovered ? Theme.borderStrong : Theme.borderSubtle)))
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: videoTitle
-    Accessible.description: videoChannel
-    Accessible.onPressAction: row.activated()
-    Keys.onReturnPressed: event => { row.activated(); event.accepted = true }
-    Keys.onEnterPressed: event => { row.activated(); event.accepted = true }
+    Accessible.description: accessibleDesc
+    Accessible.checkable: selectionMode
+    Accessible.checked: selected
+    Accessible.onPressAction: row.activated(0)
+    Keys.onReturnPressed: event => { row.activated(0); event.accepted = true }
+    Keys.onEnterPressed: event => { row.activated(0); event.accepted = true }
     Keys.onSpacePressed: event => {
-        if (!event.isAutoRepeat) row.activated()
+        if (!event.isAutoRepeat) row.activated(0)
         event.accepted = true
     }
     Behavior on border.color { ColorAnimation { duration: 100 } }
@@ -78,7 +89,7 @@ Rectangle {
             if (event.button === Qt.RightButton) {
                 row.contextRequested()
             } else {
-                row.activated()
+                row.activated(event.modifiers)
             }
         }
     }
@@ -153,7 +164,7 @@ Rectangle {
             Rectangle {
                 anchors.fill: parent
                 color: "#5506090d"
-                opacity: row.hovered ? 1.0 : 0.0
+                opacity: row.hovered && !row.selectionMode ? 1.0 : 0.0
                 visible: opacity > 0.01
                 Behavior on opacity { NumberAnimation { duration: 100 } }
                 Item {
@@ -202,6 +213,28 @@ Rectangle {
             Image { anchors.top: parent.top; anchors.right: parent.right; anchors.topMargin: -1; anchors.rightMargin: -1; width: 7; height: 7; rotation: 90; source: row.cornerUri; sourceSize: Qt.size(16, 16) }
             Image { anchors.bottom: parent.bottom; anchors.right: parent.right; anchors.bottomMargin: -1; anchors.rightMargin: -1; width: 7; height: 7; rotation: 180; source: row.cornerUri; sourceSize: Qt.size(16, 16) }
             Image { anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.bottomMargin: -1; anchors.leftMargin: -1; width: 7; height: 7; rotation: 270; source: row.cornerUri; sourceSize: Qt.size(16, 16) }
+
+            Rectangle {
+                visible: row.selectionMode || row.selected
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.margins: 4
+                width: 20
+                height: 20
+                radius: 5
+                z: 3
+                color: row.selected ? Theme.accent : Theme.bgBadgeDark
+                border.width: 1
+                border.color: row.selected ? Theme.accent : Theme.textSecondary
+
+                Icon {
+                    anchors.centerIn: parent
+                    visible: row.selected
+                    name: "check"
+                    size: 12
+                    color: "#ffffff"
+                }
+            }
         }
 
         // Titel, Kanal, Tags
