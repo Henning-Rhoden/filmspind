@@ -141,24 +141,19 @@ Build, test, and packaging commands are listed in [Development](#development).
 
 > **Note:** The screenshots show Filmspind 0.7.0 with a demo library of fictional entries.
 
-<p align="center">
-  <img src="docs/screenshot-main.en.png" alt="Filmspind main view with sidebar and 16:9 card grid" width="100%">
-</p>
+![Filmspind main view with sidebar and 16:9 card grid](docs/screenshot-main.en.png)
 
-<p align="center">
-  <img src="docs/screenshot-list.en.png" alt="Compact list view with resolution, file size, tags, and rating" width="48%">
-  <img src="docs/screenshot-detail.en.png" alt="Video detail dialog with 16:9 banner, browsing, and metadata" width="48%">
-</p>
+![Compact list view with resolution, file size, tags, and rating](docs/screenshot-list.en.png)
 
-<p align="center">
-  <img src="docs/screenshot-downloads.en.png" alt="Download dialog with URL input, quality presets, target playlist, and queue" width="48%">
-  <img src="docs/screenshot-stats.en.png" alt="Statistics dialog with KPI cards, channels, tag cloud, and timeline" width="48%">
-</p>
+![Video detail dialog with 16:9 banner, browsing, and metadata](docs/screenshot-detail.en.png)
 
-<p align="center">
-  <img src="docs/screenshot-settings.en.png" alt="Settings dialog for view mode, card density, downloads, yt-dlp updater, and thumbnail cache" width="48%">
-  <img src="docs/screenshot-about.en.png" alt="About dialog with version, author, license, and feature list" width="48%">
-</p>
+![Download dialog with URL input, quality presets, target playlist, and queue](docs/screenshot-downloads.en.png)
+
+![Statistics dialog with KPI cards, channels, tag cloud, and timeline](docs/screenshot-stats.en.png)
+
+![Settings dialog for view mode, card density, downloads, yt-dlp updater, and thumbnail cache](docs/screenshot-settings.en.png)
+
+![About dialog with version, author, license, and feature list](docs/screenshot-about.en.png)
 
 ---
 
