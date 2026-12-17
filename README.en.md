@@ -141,29 +141,55 @@ Build, test, and packaging commands are listed in [Development](#development).
   <img src="docs/screenshot-main.en.png" alt="Filmspind main view with sidebar and 16:9 card grid" width="860">
 </p>
 
+<p align="center"><em>Main view with sidebar and 16:9 card grid</em></p>
+
+---
+
 <p align="center">
   <img src="docs/screenshot-list.en.png" alt="Compact list view with resolution, file size, tags, and rating" width="860">
 </p>
+
+<p align="center"><em>List view with resolution, file size, tags, and rating</em></p>
+
+---
 
 <p align="center">
   <img src="docs/screenshot-detail.en.png" alt="Video detail dialog with 16:9 banner, browsing, and metadata" width="860">
 </p>
 
+<p align="center"><em>Video detail dialog with banner, navigation, and metadata</em></p>
+
+---
+
 <p align="center">
   <img src="docs/screenshot-downloads.en.png" alt="Download dialog with URL input, quality presets, target playlist, and queue" width="860">
 </p>
+
+<p align="center"><em>Download dialog with URL input, quality presets, target playlist, and queue</em></p>
+
+---
 
 <p align="center">
   <img src="docs/screenshot-stats.en.png" alt="Statistics dialog with KPI cards, channels, tag cloud, and timeline" width="860">
 </p>
 
+<p align="center"><em>Statistics with key numbers, channels, tag cloud, and timeline</em></p>
+
+---
+
 <p align="center">
   <img src="docs/screenshot-settings.en.png" alt="Settings dialog for view mode, card density, downloads, yt-dlp updater, and thumbnail cache" width="860">
 </p>
 
+<p align="center"><em>Settings for view, downloads, yt-dlp update, and thumbnail cache</em></p>
+
+---
+
 <p align="center">
   <img src="docs/screenshot-about.en.png" alt="About dialog with version, author, license, and feature list" width="860">
 </p>
+
+<p align="center"><em>About dialog with version, author, license, and features</em></p>
 
 ---
 
