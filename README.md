@@ -12,11 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rhodenhenning-commits/filmspind/actions/workflows/ci.yml"><img src="https://github.com/rhodenhenning-commits/filmspind/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.7.0-blue" alt="Version 0.7.0"></a>
-  <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-green" alt="Lizenz GPL-3.0-or-later"></a>
-  <img src="https://img.shields.io/badge/platform-Linux-lightgrey" alt="Plattform Linux">
-  <img src="https://img.shields.io/badge/Qt-6.8%2B-41cd52" alt="Qt 6.8+">
+  <a href="CHANGELOG.md">Version 0.7.0</a> · <a href="LICENSE.md">Lizenz GPL-3.0-or-later</a> · Plattform Linux · Qt 6.8+
 </p>
 
 <p align="center">
@@ -141,19 +137,24 @@ Weitere Build-, Test- und Paketierungsbefehle stehen im Abschnitt [Entwicklung](
 
 > **Hinweis:** Die Screenshots zeigen Filmspind 0.7.0 mit einer Demo-Bibliothek aus fiktiven Einträgen.
 
-![Filmspind Hauptansicht mit Sidebar und 16:9-Kartenraster](docs/screenshot-main.png)
+<p align="center">
+  <img src="docs/screenshot-main.png" alt="Filmspind Hauptansicht mit Sidebar und 16:9-Kartenraster" width="800">
+</p>
 
-![Kompakte Listenansicht mit Auflösung, Dateigröße, Tags und Bewertung](docs/screenshot-list.png)
+<p align="center">
+  <img src="docs/screenshot-list.png" alt="Kompakte Listenansicht mit Auflösung, Dateigröße, Tags und Bewertung" width="400">
+  <img src="docs/screenshot-detail.png" alt="Video-Detaildialog mit 16:9-Banner, Navigation und Metadaten" width="400">
+</p>
 
-![Video-Detaildialog mit 16:9-Banner, Navigation und Metadaten](docs/screenshot-detail.png)
+<p align="center">
+  <img src="docs/screenshot-downloads.png" alt="Download-Dialog mit URL-Eingabe, Qualität, Ziel-Playlist und Warteschlange" width="400">
+  <img src="docs/screenshot-stats.png" alt="Statistiken mit KPI-Karten, Kanälen, Tag-Wolke und Zeitreihe" width="400">
+</p>
 
-![Download-Dialog mit URL-Eingabe, Qualität, Ziel-Playlist und Warteschlange](docs/screenshot-downloads.png)
-
-![Statistiken mit KPI-Karten, Kanälen, Tag-Wolke und Zeitreihe](docs/screenshot-stats.png)
-
-![Einstellungen für Ansicht, Kartendichte, Downloads, yt-dlp-Update und Thumbnail-Cache](docs/screenshot-settings.png)
-
-![Über-Filmspind-Dialog mit Version, Autor, Lizenz und Funktionen](docs/screenshot-about.png)
+<p align="center">
+  <img src="docs/screenshot-settings.png" alt="Einstellungen für Ansicht, Kartendichte, Downloads, yt-dlp-Update und Thumbnail-Cache" width="400">
+  <img src="docs/screenshot-about.png" alt="Über-Filmspind-Dialog mit Version, Autor, Lizenz und Funktionen" width="400">
+</p>
 
 ---
 

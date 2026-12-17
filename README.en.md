@@ -12,11 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rhodenhenning-commits/filmspind/actions/workflows/ci.yml"><img src="https://github.com/rhodenhenning-commits/filmspind/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="CHANGELOG.en.md"><img src="https://img.shields.io/badge/version-0.7.0-blue" alt="Version 0.7.0"></a>
-  <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-green" alt="License GPL-3.0-or-later"></a>
-  <img src="https://img.shields.io/badge/platform-Linux-lightgrey" alt="Platform Linux">
-  <img src="https://img.shields.io/badge/Qt-6.8%2B-41cd52" alt="Qt 6.8+">
+  <a href="CHANGELOG.en.md">Version 0.7.0</a> · <a href="LICENSE.md">License GPL-3.0-or-later</a> · Platform Linux · Qt 6.8+
 </p>
 
 <p align="center">
@@ -141,19 +137,24 @@ Build, test, and packaging commands are listed in [Development](#development).
 
 > **Note:** The screenshots show Filmspind 0.7.0 with a demo library of fictional entries.
 
-![Filmspind main view with sidebar and 16:9 card grid](docs/screenshot-main.en.png)
+<p align="center">
+  <img src="docs/screenshot-main.en.png" alt="Filmspind main view with sidebar and 16:9 card grid" width="800">
+</p>
 
-![Compact list view with resolution, file size, tags, and rating](docs/screenshot-list.en.png)
+<p align="center">
+  <img src="docs/screenshot-list.en.png" alt="Compact list view with resolution, file size, tags, and rating" width="400">
+  <img src="docs/screenshot-detail.en.png" alt="Video detail dialog with 16:9 banner, browsing, and metadata" width="400">
+</p>
 
-![Video detail dialog with 16:9 banner, browsing, and metadata](docs/screenshot-detail.en.png)
+<p align="center">
+  <img src="docs/screenshot-downloads.en.png" alt="Download dialog with URL input, quality presets, target playlist, and queue" width="400">
+  <img src="docs/screenshot-stats.en.png" alt="Statistics dialog with KPI cards, channels, tag cloud, and timeline" width="400">
+</p>
 
-![Download dialog with URL input, quality presets, target playlist, and queue](docs/screenshot-downloads.en.png)
-
-![Statistics dialog with KPI cards, channels, tag cloud, and timeline](docs/screenshot-stats.en.png)
-
-![Settings dialog for view mode, card density, downloads, yt-dlp updater, and thumbnail cache](docs/screenshot-settings.en.png)
-
-![About dialog with version, author, license, and feature list](docs/screenshot-about.en.png)
+<p align="center">
+  <img src="docs/screenshot-settings.en.png" alt="Settings dialog for view mode, card density, downloads, yt-dlp updater, and thumbnail cache" width="400">
+  <img src="docs/screenshot-about.en.png" alt="About dialog with version, author, license, and feature list" width="400">
+</p>
 
 ---
 
