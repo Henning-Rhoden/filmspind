@@ -52,7 +52,7 @@ Unless you start a download or update, Filmspind stays completely offline. Remov
 
 ## Quick Start
 
-1. **Download:** The [release page](https://github.com/Henning-Rhoden/filmspind/releases/latest) has an AppImage and a Linux binary. The AppImage needs `ffprobe` from `ffmpeg`.
+1. **Download:** The [release page](https://github.com/Henning-Rhoden/filmspind/releases/latest) has an AppImage, a Linux binary, and a Flatpak bundle. The AppImage needs `ffprobe` from `ffmpeg`; the Flatpak bundle needs `org.kde.Platform//6.11` from Flathub.
 2. **Or build it yourself:** Check the [requirements](#requirements) (Linux, Qt 6.8+, and `ffprobe`), clone the repository, and start a release build:
 
    ```sh
@@ -331,6 +331,13 @@ This installs the `filmspind` executable, the `.desktop` launcher, AppStream met
 ### Packaging
 
 #### Flatpak
+
+The ready-made Flatpak bundle is on the [release page](https://github.com/Henning-Rhoden/filmspind/releases/latest). It needs `org.kde.Platform//6.11` from Flathub and installs like this:
+
+```sh
+flatpak install --user ./Filmspind-0.7.0-x86_64.flatpak
+flatpak run io.github.filmspind.Filmspind
+```
 
 The manifest at `packaging/io.github.filmspind.Filmspind.yml` targets `org.kde.Platform` / `org.kde.Sdk` **6.11** (which provides Python 3, `ffprobe`, and `ffmpeg`), enables `--share=network` (strictly for user-initiated downloads and `yt-dlp` updates), and bundles pinned, SHA-256-verified releases of `yt-dlp` (`2026.12.12`) and `deno` (`v2.9.9`) under `/app/bin`. Future `yt-dlp` updates can be downloaded directly into the writable user data directory using the in-app update button.
 
