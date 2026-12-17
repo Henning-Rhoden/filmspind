@@ -3,7 +3,7 @@
 Alle nennenswerten Änderungen an **Filmspind** werden in dieser Datei dokumentiert.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) und folgt [Semantic Versioning](https://semver.org/lang/de/).
 
-## [0.6.2] - 2026-12-17
+## [0.6.2]
 
 ### Behoben
 - **Export:** `Library::exportTo()` meldet Datenbankfehler als Fehlermeldung und bricht ab, statt still nur die geladene Seite zu exportieren.
