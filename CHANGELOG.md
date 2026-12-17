@@ -11,6 +11,7 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 - **Live-Fortschrittskarte im Download-Popup:** Über der Warteschlange erscheint während eines laufenden Downloads eine eigene Statuskarte mit Icon, aktuellem Status (Prozent, Geschwindigkeit, ETA), großem Prozentwert und animiertem Farbverlaufs-Balken; bei unbekanntem Fortschritt gleitet ein Lichtsegment durch den Balken. Die Karte ist nur sichtbar, solange `downloader.busy` wahr ist, und die bestehenden Balken in den Warteschlangen-Zeilen bleiben erhalten.
 
 ### Behoben
+- **Sidebar-Ansichten & Filter:** Ein Klick auf eine Sidebar-Ansicht (z. B. „Ungesehen“ oder „Top bewertet“) setzt widersprechende Status- bzw. Bewertungsfilter im Filter-Panel zurück. Wählt man umgekehrt im Filter-Panel einen widersprechenden Status oder eine Bewertung, wechselt die Sidebar auf „Alle Videos“. So passen aktive Ansicht und angezeigte Liste immer zusammen.
 - **Export:** `Library::exportTo()` meldet Datenbankfehler als Fehlermeldung und bricht ab, statt still nur die geladene Seite zu exportieren.
 - **Seitenweises Nachladen:** Nach dem Löschen eines Videos oder dem Entfernen aus einer gefilterten Playlist wird die aktuelle Seite wieder aufgefüllt; `hasMore` wird dabei neu berechnet.
 - **Schneller Zeilen-Lookup:** `Main.qml` nutzt für `findRowById()` jetzt den Hash-Index `Library::indexOfVideo()` statt einer linearen Suche über alle Zeilen.
@@ -27,6 +28,7 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 - Neuer Test für `batchInsert` mit getauschter Datei am gleichen Pfad.
 - Neue Tests für das Auffüllen der Seite nach Löschen/Playlist-Entfernung und für den `exportTo`-Fehlerfall.
 - Neuer QML-Test prüft Rechtsklick, Menü und Einfügen im Download-URL-Feld sowie die im Leerlauf ausgeblendete Fortschrittskarte.
+- Neuer QML-Test prüft, dass `resetQuickConflicts()` widersprechende Status- und Bewertungsfilter zurücksetzt und die Sidebar-Schnellansicht erhalten bleibt.
 - Neuer Unit-Test prüft, dass `play()` ein Video nach erfolgreichem Öffnen als gesehen markiert, bereits gesehene Einträge nicht erneut aktualisiert und bei fehlgeschlagenem Öffnen nichts ändert.
 
 ## [0.6.1] - 2026-12-16

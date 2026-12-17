@@ -135,6 +135,7 @@ ApplicationWindow {
     function selectSection(section: string): void {
         activeSection = section
         filters.beginBatch()
+        filters.resetQuickConflicts()
         filters.playlist = 0
         filters.quickWatched = (section === "unwatched") ? 2 : 0
         filters.quickRating = (section === "topRated") ? 4 : 0
@@ -145,10 +146,27 @@ ApplicationWindow {
     function selectPlaylist(playlistId: int): void {
         activeSection = "playlist"
         filters.beginBatch()
+        filters.resetQuickConflicts()
         filters.quickWatched = 0
         filters.quickRating = 0
         filters.playlist = playlistId
         filters.endBatch(false)
+        applyFilter(true)
+    }
+
+    function handleFiltersUpdated(): void {
+        // Ein ausdrücklich gewählter Status oder eine Bewertung hebt eine
+        // widersprechende Sidebar-Ansicht auf, damit Anzeige und Liste passen.
+        const statusConflict = activeSection === "unwatched" && filters.explicitWatched === 1
+        const ratingConflict = activeSection === "topRated" && filters.explicitRating !== 0 &&
+                               filters.explicitRating < 4
+        if (statusConflict || ratingConflict) {
+            activeSection = "all"
+            filters.beginBatch()
+            filters.quickWatched = 0
+            filters.quickRating = 0
+            filters.endBatch(false)
+        }
         applyFilter(true)
     }
 
@@ -468,7 +486,7 @@ ApplicationWindow {
                     anchors.rightMargin: 20
                     anchors.topMargin: 10
                     lib: win.lib
-                    onFiltersUpdated: win.applyFilter(true)
+                    onFiltersUpdated: win.handleFiltersUpdated()
                     onPlaylistMissing: {
                         if (win.activeSection === "playlist") {
                             win.activeSection = "all"

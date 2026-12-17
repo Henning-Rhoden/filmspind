@@ -37,8 +37,9 @@ Flow {
         return ""
     }
 
+    readonly property int explicitWatched: seenBox.currentIndex
     readonly property int explicitRating: [0, -1, 1, 2, 3, 4, 5][Math.max(0, starsBox.currentIndex)]
-    readonly property int effectiveWatched: seenBox.currentIndex > 0 ? seenBox.currentIndex : quickWatched
+    readonly property int effectiveWatched: explicitWatched > 0 ? explicitWatched : quickWatched
     readonly property int effectiveRating: explicitRating !== 0 ? explicitRating : quickRating
 
     readonly property var values: ({
@@ -195,6 +196,18 @@ Flow {
             starsBox.currentIndex = 0
         } else if (key === "age") {
             ageBox.currentIndex = 0
+        }
+    }
+
+    function resetQuickConflicts(): void {
+        const wasBatching = batching
+        if (!wasBatching) {
+            beginBatch()
+        }
+        seenBox.currentIndex = 0
+        starsBox.currentIndex = 0
+        if (!wasBatching) {
+            endBatch(true)
         }
     }
 

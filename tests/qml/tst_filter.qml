@@ -166,6 +166,29 @@ TestCase {
         test_filter_defaults()
     }
 
+    function test_filter_sidebar_conflict_reset() {
+        bar.reset()
+        const seenBox = findChild(bar, "seenBox")
+        const starsBox = findChild(bar, "starsBox")
+
+        seenBox.currentIndex = 1
+        starsBox.currentIndex = 1
+        bar.quickWatched = 2
+        bar.quickRating = 4
+        compare(bar.values.watched, 1)
+        compare(bar.values.rating, -1)
+
+        bar.resetQuickConflicts()
+        compare(seenBox.currentIndex, 0)
+        compare(starsBox.currentIndex, 0)
+        compare(bar.values.watched, 2)
+        compare(bar.values.rating, 4)
+        compare(bar.quickWatched, 2)
+        compare(bar.quickRating, 4)
+        bar.reset()
+        test_filter_defaults()
+    }
+
     SuggestionsDialog {
         id: sugDlg
         lib: testLib

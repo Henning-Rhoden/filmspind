@@ -26,6 +26,7 @@ Dialog {
         L10n.t("Lokale, sortierbare Playlists", "Local sortable playlists"),
         L10n.t("5-Sterne-Bewertung & Gesehen-Status (auto beim Abspielen)",
                 "5-star ratings & watched status (automatic on playback)"),
+        L10n.t("Konfliktfreie Sidebar-Ansichten & Filter", "Conflict-free sidebar views & filters"),
         L10n.t("Statistiken, Tag-Wolke & Zeitreihe", "Statistics, tag cloud & timeline"),
         L10n.t("Export als M3U, M3U8, JSON & CSV", "Export as M3U, M3U8, JSON & CSV"),
         L10n.t("Echte Pagination & schnelles Nachladen", "True pagination & fast incremental loading"),
