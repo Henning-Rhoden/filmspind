@@ -5,6 +5,9 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 
 ## [0.6.2]
 
+### Hinzugefügt
+- **Rechtsklick-Einfügen im Download-Popup:** Das URL-Feld im YouTube-Download-Popup öffnet per Rechtsklick ein kleines Kontextmenü mit dem Eintrag „Einfügen“ (Deutsch/English, ohne Icon). Der Eintrag ist nur aktiv, wenn die Zwischenablage Text enthält; ein Klick fügt den Link in das Feld ein.
+
 ### Behoben
 - **Export:** `Library::exportTo()` meldet Datenbankfehler als Fehlermeldung und bricht ab, statt still nur die geladene Seite zu exportieren.
 - **Seitenweises Nachladen:** Nach dem Löschen eines Videos oder dem Entfernen aus einer gefilterten Playlist wird die aktuelle Seite wieder aufgefüllt; `hasMore` wird dabei neu berechnet.
@@ -21,6 +24,7 @@ Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1
 - Neuer Test prüft, dass alle `AppI18n::tr`-, `trLib`-, `trDl`-, `trDownloader`- und `formatSqlError`-Texte aus `src/*.cpp` im Wörterbuch stehen.
 - Neuer Test für `batchInsert` mit getauschter Datei am gleichen Pfad.
 - Neue Tests für das Auffüllen der Seite nach Löschen/Playlist-Entfernung und für den `exportTo`-Fehlerfall.
+- Neuer QML-Test prüft Rechtsklick, Menü und Einfügen im Download-URL-Feld.
 
 ## [0.6.1] - 2026-12-16
 

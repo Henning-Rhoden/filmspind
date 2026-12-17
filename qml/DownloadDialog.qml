@@ -287,6 +287,13 @@ Dialog {
                                 font.pixelSize: 12
                                 color: Theme.textMuted
                             }
+                            TapHandler {
+                                acceptedButtons: Qt.RightButton
+                                onTapped: (eventPoint, button) => {
+                                    urlField.forceActiveFocus()
+                                    urlContextMenu.popup(urlField, eventPoint.position.x, eventPoint.position.y)
+                                }
+                            }
                         }
 
                         AppButton {
@@ -451,6 +458,51 @@ Dialog {
                     variant: "secondary"
                     onClicked: dlg.close()
                 }
+            }
+        }
+    }
+
+    Menu {
+        id: urlContextMenu
+        objectName: "downloadUrlContextMenu"
+        width: 164
+        padding: 5
+
+        background: Rectangle {
+            radius: Theme.radiusMd
+            color: Theme.bgPopup
+            border.width: 1
+            border.color: Theme.borderStrong
+        }
+
+        MenuItem {
+            id: pasteItem
+            objectName: "downloadUrlPasteItem"
+            text: L10n.paste
+            implicitHeight: 32
+            leftPadding: 10
+            rightPadding: 10
+            enabled: urlField.canPaste
+            opacity: enabled ? 1.0 : 0.42
+
+            contentItem: Text {
+                text: pasteItem.text
+                textFormat: Text.PlainText
+                font.pixelSize: 12
+                font.weight: Font.Medium
+                color: Theme.textPrimary
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
+            }
+
+            background: Rectangle {
+                radius: 5
+                color: pasteItem.highlighted ? Theme.bgSurfaceHover : "transparent"
+            }
+
+            onTriggered: {
+                urlField.forceActiveFocus()
+                urlField.paste()
             }
         }
     }

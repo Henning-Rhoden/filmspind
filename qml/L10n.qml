@@ -141,6 +141,7 @@ QtObject {
     readonly property string urlPlaceholder: t("https://www.youtube.com/watch?v=… oder https://youtu.be/…",
                                                "https://www.youtube.com/watch?v=… or https://youtu.be/…")
     readonly property string enqueue: t("Einreihen", "Enqueue")
+    readonly property string paste: t("Einfügen", "Paste")
     readonly property string changeTargetDir: t("Zielordner ändern", "Change target folder")
     readonly property string queue: t("WARTESCHLANGE", "QUEUE")
     readonly property string clearFinished: t("Erledigte leeren", "Clear finished")
