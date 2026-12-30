@@ -535,7 +535,7 @@ TEST_CASE("Database migriert v1-Schema sauber auf aktuelles Schema mit video_id 
     CHECK(db.setColor("x", "#3fb950").has_value());
     CHECK_FALSE(db.setColor("x", "#3fb950\n!").has_value());
 
-    // user_version ist jetzt aktuell (v3)
+    // user_version ist jetzt aktuell
     db.close();
     {
         QSqlDatabase check = QSqlDatabase::addDatabase("QSQLITE", "v2_check");
@@ -545,7 +545,7 @@ TEST_CASE("Database migriert v1-Schema sauber auf aktuelles Schema mit video_id 
         REQUIRE(q.exec("PRAGMA user_version"));
         REQUIRE(q.next());
         CHECK(q.value(0).toInt() == Database::kSchemaVersion);
-        CHECK(q.value(0).toInt() == 3);
+        CHECK(q.value(0).toInt() == 4);
     }
     QSqlDatabase::removeDatabase("v2_check");
 }
@@ -583,7 +583,7 @@ TEST_CASE("Database migriert v2-Schema auf v3 mit Filter-Indizes", "[database][m
         REQUIRE(q.exec("PRAGMA user_version"));
         REQUIRE(q.next());
         CHECK(q.value(0).toInt() == Database::kSchemaVersion);
-        CHECK(q.value(0).toInt() == 3);
+        CHECK(q.value(0).toInt() == 4);
         REQUIRE(q.exec("SELECT count(*) FROM sqlite_master WHERE type='index' AND name IN"
                        " ('idx_videos_watched_imported', 'idx_videos_rating_imported')"));
         REQUIRE(q.next());
@@ -722,5 +722,82 @@ TEST_CASE("Database Batch-Aktionen sind transaktional", "[database][bulk]") {
     CHECK(db.videoById(idA)->isEmpty());
     CHECK(db.videoById(idB)->isEmpty());
     CHECK_FALSE(db.deleteVideos({idA}).has_value());
+    CHECK(db.checkIntegrity().has_value());
+}
+
+TEST_CASE("Database Datei-Status, Missing-Filter und Lösch-Snapshot", "[database][missing][undo]") {
+    Database db;
+    REQUIRE(db.open(":memory:").has_value());
+    const auto summary = db.batchInsert({
+        makeItem("/v/a.mp4", "ha", "Alpha Eins"),
+        makeItem("/v/b.mp4", "hb", "Beta Zwei"),
+    });
+    REQUIRE(summary.added == 2);
+    const qint64 idA = summary.insertedIds.at(0);
+    const qint64 idB = summary.insertedIds.at(1);
+
+    // Datei-Status setzen und filtern
+    REQUIRE(db.setFileMissing({{idA, true}, {idB, false}}).value() == 1);
+    CHECK(db.videoById(idA)->value("missing").toInt() == 1);
+    CHECK(db.videoById(idB)->value("missing").toInt() == 0);
+
+    VideoFilter missingFilter;
+    missingFilter.missing = 2;
+    auto missingRows = db.queryVideos(missingFilter);
+    REQUIRE(missingRows.has_value());
+    REQUIRE(missingRows->size() == 1);
+    CHECK(missingRows->at(0).value("id").toLongLong() == idA);
+
+    VideoFilter presentFilter;
+    presentFilter.missing = 1;
+    auto presentRows = db.queryVideos(presentFilter);
+    REQUIRE(presentRows.has_value());
+    REQUIRE(presentRows->size() == 1);
+    CHECK(presentRows->at(0).value("id").toLongLong() == idB);
+
+    // Verschieben hebt den Fehlt-Status auf
+    const auto moved =
+        db.batchInsert({makeItem("/v/a-neu.mp4", "ha", "Alpha Eins", "Kanal", 120.0, 1080, true)});
+    REQUIRE(moved.moved == 1);
+    CHECK(db.videoById(idA)->value("path").toString() == "/v/a-neu.mp4");
+    CHECK(db.videoById(idA)->value("missing").toInt() == 0);
+
+    // Snapshot mit Metadaten, Farbe, Playlist und Fehlt-Status
+    REQUIRE(db.setFileMissing({{idA, true}}).value() == 1);
+    REQUIRE(db.setRating({idA}, 4).has_value());
+    REQUIRE(db.setWatched({idA}, true).has_value());
+    REQUIRE(db.addTag(idA, "Wichtig").has_value());
+    REQUIRE(db.setColor("Wichtig", "#3fb950").has_value());
+    const auto playlist = db.createPlaylist("Merkliste");
+    REQUIRE(playlist.has_value());
+    REQUIRE(db.addToPlaylist(*playlist, {idA, idB}).value() == 2);
+
+    const auto snapshot = db.snapshotForDelete({idA});
+    REQUIRE(snapshot.has_value());
+    REQUIRE(snapshot->videos.size() == 1);
+    CHECK(snapshot->tags.value(idA).contains("Wichtig"));
+    REQUIRE(db.deleteVideo(idA).has_value());
+    CHECK(db.videoById(idA)->isEmpty());
+
+    REQUIRE(db.restoreDeleteSnapshot(*snapshot).has_value());
+    const auto restored = db.videoById(idA);
+    REQUIRE(restored.has_value());
+    REQUIRE_FALSE(restored->isEmpty());
+    CHECK(restored->value("id").toLongLong() == idA);
+    CHECK(restored->value("path").toString() == "/v/a-neu.mp4");
+    CHECK(restored->value("title").toString() == "Alpha Eins");
+    CHECK(restored->value("rating").toInt() == 4);
+    CHECK(restored->value("watched").toInt() == 1);
+    CHECK(restored->value("missing").toInt() == 1);
+    CHECK(restored->value("tags").toString().contains("Wichtig"));
+    const auto colors = db.loadColors();
+    REQUIRE(colors.has_value());
+    CHECK(colors->value(normalizeKey("Wichtig")) == "#3fb950");
+
+    VideoFilter playlistFilter;
+    playlistFilter.playlist = *playlist;
+    auto playlistRows = db.queryVideos(playlistFilter);
+    REQUIRE(playlistRows.has_value());
+    CHECK(playlistRows->size() == 2);
     CHECK(db.checkIntegrity().has_value());
 }

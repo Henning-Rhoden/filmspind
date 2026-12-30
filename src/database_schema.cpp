@@ -60,6 +60,19 @@ std::expected<void, QString> Database::ensureVideoSourceColumns() const {
     return {};
 }
 
+std::expected<void, QString> Database::ensureVideoMissingColumn() const {
+    auto hasMissing = videoColumnExists(QStringLiteral("file_missing"));
+    if (!hasMissing) {
+        return std::unexpected(hasMissing.error());
+    }
+    if (!*hasMissing) {
+        if (auto res = exec("ALTER TABLE videos ADD COLUMN file_missing INTEGER NOT NULL DEFAULT 0"); !res) {
+            return res;
+        }
+    }
+    return {};
+}
+
 std::expected<void, QString> Database::open(const QString& filePath) {
     close();
     bool driverMissing = false;
@@ -187,6 +200,13 @@ std::expected<void, QString> Database::createIndexesAndFts(bool rebuildFts) cons
         statements.prepend(
             "CREATE INDEX IF NOT EXISTS idx_videos_video_id ON videos(video_id) WHERE video_id <> ''");
     }
+    auto hasMissing = videoColumnExists(QStringLiteral("file_missing"));
+    if (!hasMissing) {
+        return std::unexpected(hasMissing.error());
+    }
+    if (*hasMissing) {
+        statements.prepend("CREATE INDEX IF NOT EXISTS idx_videos_file_missing ON videos(file_missing)");
+    }
     for (const QString& sql : statements) {
         if (auto res = exec(sql); !res) {
             return res;
@@ -201,7 +221,7 @@ std::expected<void, QString> Database::createIndexesAndFts(bool rebuildFts) cons
 }
 
 std::expected<bool, QString> Database::hasRequiredSchemaObjects() const {
-    for (const char* column : {"video_id", "source_url"}) {
+    for (const char* column : {"video_id", "source_url", "file_missing"}) {
         auto exists = videoColumnExists(QString::fromLatin1(column));
         if (!exists) {
             return std::unexpected(exists.error());
@@ -214,7 +234,7 @@ std::expected<bool, QString> Database::hasRequiredSchemaObjects() const {
         const char* type;
         const char* name;
     };
-    static constexpr std::array<SchemaObject, 17> kRequired{{
+    static constexpr std::array<SchemaObject, 18> kRequired{{
         {"index", "idx_tags_norm"},
         {"index", "idx_tags_video"},
         {"index", "idx_videos_channel"},
@@ -222,6 +242,7 @@ std::expected<bool, QString> Database::hasRequiredSchemaObjects() const {
         {"index", "idx_videos_watched_imported"},
         {"index", "idx_videos_rating_imported"},
         {"index", "idx_videos_video_id"},
+        {"index", "idx_videos_file_missing"},
         {"index", "idx_items_playlist_pos"},
         {"table", "videos"},
         {"table", "tags"},
@@ -287,6 +308,12 @@ std::expected<void, QString> Database::migrate() {
         if (auto res = migrateToV3(); !res) {
             return res;
         }
+        version = 3;
+    }
+    if (version == 3) {
+        if (auto res = migrateToV4(); !res) {
+            return res;
+        }
     }
     // Nur bei fehlenden Objekten schreiben (hält Read-only-Datenbanken schreibfrei)
     auto schemaOk = hasRequiredSchemaObjects();
@@ -303,6 +330,9 @@ std::expected<void, QString> Database::migrate() {
         }
     }
     if (auto res = ensureVideoSourceColumns(); !res) {
+        return res;
+    }
+    if (auto res = ensureVideoMissingColumn(); !res) {
         return res;
     }
     const bool needRebuildFts = !tableExists("fts");
@@ -334,6 +364,7 @@ std::expected<void, QString> Database::migrateToV1() {
                                " size INTEGER NOT NULL DEFAULT 0,"
                                " rating INTEGER NOT NULL DEFAULT 0,"
                                " watched INTEGER NOT NULL DEFAULT 0,"
+                               " file_missing INTEGER NOT NULL DEFAULT 0,"
                                " imported TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
     if (auto res = exec(createVideos); !res) {
         return res;
@@ -524,11 +555,32 @@ std::expected<void, QString> Database::migrateToV3() {
         !res) {
         return res;
     }
-    if (auto res = exec(QString("PRAGMA user_version = %1").arg(kSchemaVersion)); !res) {
+    if (auto res = exec("PRAGMA user_version = 3"); !res) {
         return res;
     }
     if (!tx.commit()) {
         return std::unexpected(formatSqlError("Could not finish migration (v3)", db().lastError()));
+    }
+    return {};
+}
+
+std::expected<void, QString> Database::migrateToV4() {
+    ScopedTransaction tx(db());
+    if (!tx.active) {
+        return std::unexpected(
+            formatSqlError("Could not start migration transaction (v4)", db().lastError()));
+    }
+    if (auto res = ensureVideoMissingColumn(); !res) {
+        return res;
+    }
+    if (auto res = exec("CREATE INDEX IF NOT EXISTS idx_videos_file_missing ON videos(file_missing)"); !res) {
+        return res;
+    }
+    if (auto res = exec(QString("PRAGMA user_version = %1").arg(kSchemaVersion)); !res) {
+        return res;
+    }
+    if (!tx.commit()) {
+        return std::unexpected(formatSqlError("Could not finish migration (v4)", db().lastError()));
     }
     return {};
 }

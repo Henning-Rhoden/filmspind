@@ -32,6 +32,18 @@ QtObject {
     readonly property string allVideos: t("Alle Videos", "All videos")
     readonly property string unwatched: t("Ungesehen", "Unwatched")
     readonly property string topRated: t("Top bewertet", "Top rated")
+    readonly property string checkFiles: t("Bestand prüfen", "Check files")
+    readonly property string checkFilesTip: t("Prüft, ob alle Videodateien noch vorhanden sind",
+                                            "Checks whether all video files still exist")
+    readonly property string fileStatus: t("Dateistatus", "File status")
+    readonly property string fileMissing: t("Datei fehlt", "File missing")
+    readonly property string undo: t("Rückgängig", "Undo")
+    readonly property string removedOneToast: t("Video aus der Bibliothek entfernt.",
+                                                  "Video removed from library.")
+    readonly property string removedManyToast: t("%1 Videos aus der Bibliothek entfernt.",
+                                                  "%1 videos removed from library.")
+    readonly property string restoredOneToast: t("Video wiederhergestellt.", "Video restored.")
+    readonly property string restoredManyToast: t("%1 Videos wiederhergestellt.", "%1 videos restored.")
     readonly property string playlists: t("Playlists", "Playlists")
     readonly property string anyChannel: t("Alle Kanäle", "Any channel")
     readonly property string tags: t("Tags", "Tags")
@@ -91,6 +103,11 @@ QtObject {
         t("Alle Status", "Any status"),
         t("Gesehen", "Watched"),
         t("Ungesehen", "Unwatched")
+    ]
+    readonly property var fileStatusLabels: [
+        t("Alle Dateien", "Any file"),
+        t("Vorhanden", "Available"),
+        t("Fehlt", "Missing")
     ]
     readonly property var starLabels: [
         t("Jede Bewertung", "Any rating"),

@@ -52,6 +52,9 @@ void Library::play(qint64 id, const QString& path) {
         return;
     }
     if (!QFileInfo(path).isFile()) {
+        if (id > 0 && !isLikelyUnmountedRemovable(path)) {
+            updateFileMissing(id, true);
+        }
         emit error(trLib("File not found: ") + path);
         return;
     }
@@ -70,6 +73,7 @@ void Library::play(qint64 id, const QString& path) {
         return;
     }
     if (id > 0) {
+        updateFileMissing(id, false);
         const auto row = m_db.videoById(id);
         if (row && row->value("watched").toInt() == 0) {
             setWatched(id, true);

@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.en.md">Version 0.7.0</a> · <a href="LICENSE">License GPL-3.0-or-later</a> · Platform Linux · Qt 6.8+
+  <a href="CHANGELOG.en.md">Version 0.8.0</a> · <a href="LICENSE">License GPL-3.0-or-later</a> · Platform Linux · Qt 6.8+
 </p>
 
 <p align="center">
@@ -52,7 +52,7 @@ Unless you start a download or update, Filmspind stays completely offline. Remov
 
 ## Quick Start
 
-1. **Download:** The [release page](https://github.com/Henning-Rhoden/filmspind/releases/latest) has an AppImage, a Linux binary, and a Flatpak bundle. The AppImage needs `ffprobe` from `ffmpeg`; the Flatpak bundle needs `org.kde.Platform//6.11` from Flathub.
+1. **Download:** The [release page](https://github.com/Henning-Rhoden/filmspind/releases/latest) has an AppImage, a Linux binary, and a Flatpak bundle. The AppImage includes Qt and `ffprobe`; the Flatpak bundle needs `org.kde.Platform//6.11` from Flathub.
 2. **Or build it yourself:** Check the [requirements](#requirements) (Linux, Qt 6.8+, and `ffprobe`), clone the repository, and start a release build:
 
    ```sh
@@ -79,15 +79,17 @@ Build, test, and packaging commands are listed in [Development](#development).
 - **Duplicate detection:** existing videos are detected before downloading by video ID; identical local files are caught via SHA-256 (1 MiB streaming).
 - **Moved files & removable drives:** moved files have their paths updated automatically; unmounted removable drives are handled safely.
 - **Original files stay intact:** removing a video from the library never deletes the file from disk.
+- **Detect missing files:** *Check files* in the sidebar compares the library with the filesystem; missing files get a warning badge on cards, list rows, and in the detail dialog, and can be filtered via *File status*. A failed playback attempt marks the file as missing immediately.
+- **Undo removal:** After removing one or more videos, a toast offers **Undo** (9 s); alternatively `Ctrl+Z` restores the removed entries including rating, tags, colors, playlist positions, and file status.
 
 ### Search, Filters & View
 
 - **Full-text search:** SQLite FTS5, diacritic-insensitive, prefix matching, and `#tag` syntax, with debounce and `Esc` reset.
-- **Filter panel:** animated with an active-count badge for channel, tags (AND/OR), duration, resolution, watched status, rating including *Unrated*, and import date.
+- **Filter panel:** animated with an active-count badge for channel, tags (AND/OR), duration, resolution, watched status, file status, rating including *Unrated*, and import date.
 - **Active filter chips:** stay visible even when the filter panel is collapsed. Clearing them keeps the active section or playlist.
 - **Synchronized filter state:** sidebar views and the filter panel share one state. A sidebar view resets conflicting status or rating filters; conversely, a manual filter clears a conflicting sidebar view.
 - **Views:** 16:9 card grid with `S` / `M` / `L` density control and list view (`Ctrl+G` / `Ctrl+L`), persisted automatically.
-- **Sidebar & design:** collapsible sidebar (`Ctrl+B`) with live counts for *All Videos*, *Unwatched*, *Top Rated*, and every playlist; dark studio look with consistent dialogs, menus, dropdowns, scrollbars, and subtle toasts.
+- **Sidebar & design:** collapsible sidebar (`Ctrl+B`) with live counts for *All Videos*, *Unwatched*, *Top Rated*, every playlist, and *Check files*; dark studio look with consistent dialogs, menus, dropdowns, scrollbars, and subtle toasts.
 - **Quick actions:** toggle watched status directly on cards and list rows, click channel names or tag pills to filter immediately. When playback starts successfully in the system player, the video is marked as watched automatically and removed from *Unwatched*.
 
 ### Tags, Playlists & Multi-Select
@@ -129,6 +131,7 @@ Build, test, and packaging commands are listed in [Development](#development).
 - **Database errors:** write actions report unknown IDs as errors instead of claiming success. Read helpers return database errors instead of silently showing empty lists, colors, or tags.
 - **Playlist order:** when reordering, Filmspind normally swaps only two positions instead of rewriting every entry.
 - **Export:** always covers all filtered matches, not only the loaded page.
+- **File status & undo:** schema v4 stores the missing status with an index. Before removal, `Library` saves an in-memory snapshot and restores it transactionally with the original IDs; moved files automatically clear the missing status.
 
 </details>
 
@@ -136,7 +139,7 @@ Build, test, and packaging commands are listed in [Development](#development).
 
 ## Screenshots
 
-> **Note:** The screenshots show Filmspind 0.7.0 with a demo library of fictional entries.
+> **Note:** The screenshots show Filmspind 0.8.0 with a demo library of fictional entries.
 
 <p align="center">
   <a href="docs/screenshot-main.en.png"><img src="docs/screenshot-main.en.png" alt="Filmspind main view with sidebar and 16:9 card grid" width="860"></a>
@@ -205,6 +208,7 @@ Build, test, and packaging commands are listed in [Development](#development).
 | `Ctrl+G` / `Ctrl+L` | Switch between grid and list view |
 | `Ctrl+Shift+A` | Toggle selection mode |
 | `Ctrl+A` | Select all matches (starts selection mode) |
+| `Ctrl+Z` | Undo the last removal from the library |
 | `Ctrl+1` / `2` / `3` | Jump to *All Videos* / *Unwatched* / *Top Rated* |
 | `Ctrl+,` | Open Settings |
 | `F1` | Open Keyboard Shortcuts |
@@ -335,7 +339,7 @@ This installs the `filmspind` executable, the `.desktop` launcher, AppStream met
 The ready-made Flatpak bundle is on the [release page](https://github.com/Henning-Rhoden/filmspind/releases/latest). It needs `org.kde.Platform//6.11` from Flathub and installs like this:
 
 ```sh
-flatpak install --user ./Filmspind-0.7.0-x86_64.flatpak
+flatpak install --user ./Filmspind-0.8.0-x86_64.flatpak
 flatpak run io.github.filmspind.Filmspind
 ```
 
@@ -372,7 +376,7 @@ filmspind/
 │   ├── media.{hpp,cpp}      # SHA-256, ffprobe, yt-dlp .info.json and FTS query
 │   ├── export.cpp           # M3U/M3U8, JSON and CSV serialization
 │   ├── database.{hpp,cpp}   # SQLite layer, FTS5 and queries
-│   ├── database_schema.cpp  # Schema validation and migrations (v0→v1→v2→v3)
+│   ├── database_schema.cpp  # Schema validation and migrations (v0→v1→v2→v3→v4)
 │   ├── importer.{hpp,cpp}   # Async recursive importer (std::jthread, batching)
 │   ├── thumbnails.{hpp,cpp} # Async XDG thumbnail cache (sidecars / ffmpeg)
 │   ├── library.{hpp,cpp}    # QAbstractListModel (QML_ELEMENT) and application facade

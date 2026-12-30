@@ -3,6 +3,25 @@
 Alle nennenswerten Änderungen an **Filmspind** werden in dieser Datei dokumentiert.
 Das Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) und folgt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.8.0]
+
+### Hinzugefügt
+- **Fehlende Dateien verwalten:** Neuer manueller Befehl *Bestand prüfen* in der Sidebar prüft alle Bibliothekspfade gegen das Dateisystem. Fehlende Dateien erhalten ein Warn-Badge auf Karte, Listenzeile und im Detaildialog, lassen sich über den neuen Filter *Dateistatus* (Alle / Vorhanden / Fehlt) anzeigen und werden bei einem fehlgeschlagenen Wiedergabeversuch sofort als fehlend markiert. Erfolgreiches Öffnen und verschobene Dateien setzen den Status zurück; nicht eingehängte Wechselmedien werden nicht fälschlich als fehlend gemarkt.
+- **Löschen rückgängig machen:** Nach dem Entfernen einzelner oder mehrerer Videos sichert `Library` vorher einen In-Memory-Snapshot und zeigt einen Toast mit **Rückgängig** (9 s). `Ctrl+Z` stellt den letzten Löschvorgang wieder her – inklusive ursprünglicher IDs, Bewertung, Gesehen-Status, Tags, Tag-Farben, Playlist-Positionen und Dateistatus. Ein neuer Löschvorgang ersetzt den alten Snapshot.
+- **Datenbank-Schema v4:** Neue Spalte `videos.file_missing` mit Index inklusive transaktionaler Migration von v3 und Reparaturpfad. `Database::videoPaths()`, `setFileMissing()`, `snapshotForDelete()` und `restoreDeleteSnapshot()` kapseln Statuspflege und Wiederherstellung; `VideoFilter.missing` filtert nach vorhandenen oder fehlenden Dateien.
+- **Bedienoberfläche:** Filter *Dateistatus* in der Filterleiste inklusive aktivem Chip, Sidebar-Eintrag *Bestand prüfen*, Statusmeldung nach der Prüfung, Action-Button und Tastaturbedienung im Toast, `Ctrl+Z`-Kürzel sowie Eintrag in der Tastenkürzel-Übersicht.
+
+### Behoben
+- **README-Hinweis zum AppImage:** Das AppImage bündelt Qt und `ffprobe` standardmäßig; die widersprüchliche Formulierung in `README.md` und `README.en.md` ist korrigiert.
+
+### Tests
+- Datenbanktests für Datei-Status, Missing-Filter, Status-Reset beim Verschieben sowie Lösch-Snapshot und -Wiederherstellung inklusive Tags, Farben, Playlist-Positionen und FTS.
+- Library-Tests für *Bestand prüfen*, Statuswechsel bei Wiedergabe (fehlend und erfolgreich), Fehlt-Filter sowie Einzel- und Sammel-Undo mit `undoAvailable`.
+- QML-Tests um den Dateistatus-Filter und seine Chips erweitert; i18n-Wörterbuch um die neuen C++-Meldungen ergänzt.
+
+### Dokumentation & Metadaten
+- Version auf `0.8.0` angehoben; `README.md`, `README.en.md`, AppStream-Metadaten, Sicherheitsrichtlinie, Bug-Report-Vorlage und dieser Changelog aktualisiert.
+
 ## [0.7.0]
 
 ### Hinzugefügt

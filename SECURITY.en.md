@@ -6,7 +6,7 @@ Security updates are provided for the current major version:
 
 | Version | Supported |
 | :--- | :---: |
-| 0.7.x | ✅ |
+| 0.8.x | ✅ |
 | Older | ❌ |
 
 ## Reporting a vulnerability

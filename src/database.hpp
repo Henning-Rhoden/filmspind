@@ -6,6 +6,7 @@
 #include <QHash>
 #include <QList>
 #include <QMetaType>
+#include <QPair>
 #include <QSet>
 #include <QSqlDatabase>
 #include <QString>
@@ -32,6 +33,7 @@ struct VideoFilter {
     int height{};
     int watched{}; // 0 = alle, 1 = gesehen, 2 = ungesehen
     int rating{};  // 0 = alle, -1 = unbewertet, 1..5 = mindestens N Sterne
+    int missing{}; // 0 = alle, 1 = vorhanden, 2 = fehlt
     int days{};
     qint64 playlist{};
 
@@ -56,9 +58,16 @@ struct BatchSummary {
     QString lastError{};
 };
 
+struct DeletedVideoSnapshot {
+    QList<QVariantMap> videos{};
+    QHash<qint64, QStringList> tags{};
+    QHash<qint64, QList<QPair<qint64, int>>> playlists{};
+    QHash<QString, QString> colors{};
+};
+
 class Database {
   public:
-    static constexpr int kSchemaVersion = 3;
+    static constexpr int kSchemaVersion = 4;
     static const QList<QByteArray>& videoFields();
 
     Database();
@@ -82,6 +91,8 @@ class Database {
     [[nodiscard]] std::expected<QHash<QString, QString>, QString> loadColors() const;
     [[nodiscard]] std::expected<QSet<QString>, QString> existingTagKeys() const;
     [[nodiscard]] std::expected<QSet<QString>, QString> knownPaths() const;
+    [[nodiscard]] std::expected<QList<QPair<qint64, QString>>, QString> videoPaths() const;
+    [[nodiscard]] std::expected<int, QString> setFileMissing(const QHash<qint64, bool>& states);
     [[nodiscard]] std::expected<QHash<QString, QString>, QString> knownHashes() const;
     [[nodiscard]] std::expected<QString, QString> titleByVideoId(const QString& videoId) const;
     [[nodiscard]] std::expected<qint64, QString> idByHash(const QString& hash) const;
@@ -93,6 +104,9 @@ class Database {
     [[nodiscard]] std::expected<int, QString> setRating(const QList<qint64>& ids, int stars);
     [[nodiscard]] std::expected<int, QString> setWatched(const QList<qint64>& ids, bool watched);
     [[nodiscard]] std::expected<QStringList, QString> deleteVideos(const QList<qint64>& ids);
+    [[nodiscard]] std::expected<DeletedVideoSnapshot, QString>
+    snapshotForDelete(const QList<qint64>& ids) const;
+    [[nodiscard]] std::expected<void, QString> restoreDeleteSnapshot(const DeletedVideoSnapshot& snapshot);
 
     [[nodiscard]] std::expected<void, QString> addTag(qint64 id, const QString& tag);
     [[nodiscard]] std::expected<int, QString> addTag(const QList<qint64>& ids, const QString& tag);
@@ -120,10 +134,12 @@ class Database {
     [[nodiscard]] std::expected<bool, QString> videoColumnExists(const QString& column) const;
     [[nodiscard]] std::expected<bool, QString> hasRequiredSchemaObjects() const;
     [[nodiscard]] std::expected<void, QString> ensureVideoSourceColumns() const;
+    [[nodiscard]] std::expected<void, QString> ensureVideoMissingColumn() const;
     [[nodiscard]] std::expected<void, QString> migrate();
     [[nodiscard]] std::expected<void, QString> migrateToV1();
     [[nodiscard]] std::expected<void, QString> migrateToV2();
     [[nodiscard]] std::expected<void, QString> migrateToV3();
+    [[nodiscard]] std::expected<void, QString> migrateToV4();
     [[nodiscard]] std::expected<void, QString> createSchemaV1Tables(bool asNew) const;
     [[nodiscard]] std::expected<void, QString> createIndexesAndFts(bool rebuildFts) const;
     [[nodiscard]] std::expected<void, QString> pruneOrphanColors() const;

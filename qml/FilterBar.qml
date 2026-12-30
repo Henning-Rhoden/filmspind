@@ -24,6 +24,7 @@ Flow {
     readonly property var durationLabels: L10n.durationLabels
     readonly property var resLabels: L10n.resLabels
     readonly property var seenLabels: L10n.seenLabels
+    readonly property var fileStatusLabels: L10n.fileStatusLabels
     readonly property var starLabels: L10n.starLabels
     readonly property var ageLabels: L10n.ageLabels
 
@@ -52,6 +53,7 @@ Flow {
         height: [0, 720, 1080, 2160][Math.max(0, resBox.currentIndex)],
         watched: effectiveWatched,
         rating: effectiveRating,
+        missing: [0, 1, 2][Math.max(0, fileBox.currentIndex)],
         days: [0, 7, 30, 365][Math.max(0, ageBox.currentIndex)],
         playlist: playlist
     })
@@ -64,6 +66,7 @@ Flow {
         (lengthBox.currentIndex > 0 ? 1 : 0) +
         (resBox.currentIndex > 0 ? 1 : 0) +
         (seenBox.currentIndex > 0 ? 1 : 0) +
+        (fileBox.currentIndex > 0 ? 1 : 0) +
         (starsBox.currentIndex > 0 ? 1 : 0) +
         (ageBox.currentIndex > 0 ? 1 : 0)
 
@@ -88,6 +91,10 @@ Flow {
         }
         if (seenBox.currentIndex > 0) {
             out.push({ key: "seen", label: L10n.status, value: seenLabels[seenBox.currentIndex], accent: Theme.success.toString() })
+        }
+        if (fileBox.currentIndex > 0) {
+            out.push({ key: "file", label: L10n.fileStatus, value: fileStatusLabels[fileBox.currentIndex],
+                       accent: (fileBox.currentIndex === 2 ? Theme.danger : Theme.success).toString() })
         }
         if (starsBox.currentIndex > 0) {
             out.push({ key: "stars", label: L10n.rating, value: starLabels[starsBox.currentIndex], accent: Theme.warning.toString() })
@@ -257,6 +264,8 @@ Flow {
             resBox.currentIndex = 0
         } else if (key === "seen") {
             seenBox.currentIndex = 0
+        } else if (key === "file") {
+            fileBox.currentIndex = 0
         } else if (key === "stars") {
             starsBox.currentIndex = 0
         } else if (key === "age") {
@@ -278,6 +287,7 @@ Flow {
         lengthBox.currentIndex = 0
         resBox.currentIndex = 0
         seenBox.currentIndex = 0
+        fileBox.currentIndex = 0
         starsBox.currentIndex = 0
         ageBox.currentIndex = 0
         if (!wasBatching) {
@@ -486,6 +496,13 @@ Flow {
         objectName: "seenBox"
         width: 106
         model: bar.seenLabels
+    }
+
+    AppComboBox {
+        id: fileBox
+        objectName: "fileBox"
+        width: 124
+        model: bar.fileStatusLabels
     }
 
     AppComboBox {

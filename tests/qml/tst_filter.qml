@@ -9,6 +9,25 @@ TestCase {
         id: bar
     }
 
+    ToastOverlay {
+        id: testToast
+    }
+
+    function test_toast_action() {
+        let calls = 0
+        testToast.show("Entfernt", "info", "Rückgängig", () => { calls += 1 })
+        compare(testToast.shown, true)
+        compare(testToast.actionText, "Rückgängig")
+        testToast.triggerAction()
+        compare(calls, 1)
+        compare(testToast.shown, false)
+        compare(testToast.actionText, "")
+        testToast.show("Normal", "success")
+        compare(testToast.actionText, "")
+        compare(testToast.shown, true)
+        testToast.dismiss()
+    }
+
     function test_library_qml_strings() {
         compare(typeof testLib.libraryPath(), "string")
         compare(testLib.libraryPath(), ":memory:")
@@ -26,6 +45,7 @@ TestCase {
         compare(bar.values.height, 0)
         compare(bar.values.watched, 0)
         compare(bar.values.rating, 0)
+        compare(bar.values.missing, 0)
         compare(bar.values.days, 0)
         compare(bar.values.playlist, 0)
         compare(bar.hasActiveFilter, false)
@@ -36,6 +56,7 @@ TestCase {
         const resBox = findChild(bar, "resBox")
         const seenBox = findChild(bar, "seenBox")
         const starsBox = findChild(bar, "starsBox")
+        const fileBox = findChild(bar, "fileBox")
         const ageBox = findChild(bar, "ageBox")
         const anyBox = findChild(bar, "anyBox")
 
@@ -54,6 +75,12 @@ TestCase {
 
         seenBox.currentIndex = 2
         compare(bar.values.watched, 2)
+
+        fileBox.currentIndex = 2
+        compare(bar.values.missing, 2)
+        compare(bar.activeChips.some(c => c.key === "file"), true)
+        bar.removeFilterKey("file")
+        compare(bar.values.missing, 0)
 
         starsBox.currentIndex = 1 // Unbewertet
         compare(bar.values.rating, -1)

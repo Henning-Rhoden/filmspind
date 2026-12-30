@@ -128,6 +128,27 @@ ApplicationWindow {
         toast.show(message, kind || "info")
     }
 
+    function showUndoToast(count: int): void {
+        const msg = count === 1
+            ? L10n.removedOneToast
+            : L10n.removedManyToast.replace("%1", String(count))
+        toast.show(msg, "info", L10n.undo, () => win.undoLastDelete())
+    }
+
+    function undoLastDelete(): void {
+        if (lib.undoDelete()) {
+            showToast(lib.status, "success")
+        }
+    }
+
+    function checkLibraryFiles(): void {
+        const before = lib.status
+        lib.checkFiles()
+        if (lib.status.length > 0 && lib.status !== before) {
+            showToast(lib.status, lib.statusKind)
+        }
+    }
+
     function applyFilter(goTop: bool): void {
         scrollToTopPending = goTop
         lib.setFilter(filters.values)
@@ -335,6 +356,11 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+1"; enabled: !win.modalOpen; onActivated: win.selectSection("all") }
     Shortcut { sequence: "Ctrl+2"; enabled: !win.modalOpen; onActivated: win.selectSection("unwatched") }
     Shortcut { sequence: "Ctrl+3"; enabled: !win.modalOpen; onActivated: win.selectSection("topRated") }
+    Shortcut {
+        sequence: "Ctrl+Z"
+        enabled: !win.modalOpen && !topBar.searchFocused && win.lib.undoAvailable
+        onActivated: win.undoLastDelete()
+    }
     Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
     Shortcut {
         sequence: "Ctrl+Shift+A"
@@ -500,6 +526,7 @@ ApplicationWindow {
                 dialogs.openRenamePlaylist(playlistId, currentName)
             onDeletePlaylistRequested: (playlistId, name) =>
                 dialogs.openDeletePlaylist(playlistId, name)
+            onCheckFilesRequested: win.checkLibraryFiles()
             onTagsRequested: tagManager.open()
             onStatsRequested: stats.show()
             onSettingsRequested: settings.show()
@@ -655,6 +682,7 @@ ApplicationWindow {
                             videoDuration: Number(cell.model.duration || 0)
                             videoHeight: Number(cell.model.height || 0)
                             videoWatched: Boolean(Number(cell.model.watched || 0))
+                            videoMissing: Boolean(Number(cell.model.missing || 0))
                             videoRating: Number(cell.model.rating || 0)
                             videoTags: cell.model.tags ? String(cell.model.tags) : ""
                             isCurrent: win.keyboardNav && grid.activeFocus && grid.currentIndex === Number(cell.model.index)
@@ -717,6 +745,7 @@ ApplicationWindow {
                         videoHeight: Number(lrow.model.height || 0)
                         videoSize: Number(lrow.model.size || 0)
                         videoWatched: Boolean(Number(lrow.model.watched || 0))
+                        videoMissing: Boolean(Number(lrow.model.missing || 0))
                         videoRating: Number(lrow.model.rating || 0)
                         videoTags: lrow.model.tags ? String(lrow.model.tags) : ""
                         isCurrent: win.keyboardNav && listView.activeFocus && listView.currentIndex === Number(lrow.model.index)
@@ -1185,6 +1214,7 @@ ApplicationWindow {
                 filters.clearPlaylist()
             }
         }
+        onVideosRemoved: count => win.showUndoToast(count)
         onFeedback: (msg, kind) => win.showToast(msg, kind)
     }
 

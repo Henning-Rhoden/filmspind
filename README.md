@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md">Version 0.7.0</a> · <a href="LICENSE">Lizenz GPL-3.0-or-later</a> · Plattform Linux · Qt 6.8+
+  <a href="CHANGELOG.md">Version 0.8.0</a> · <a href="LICENSE">Lizenz GPL-3.0-or-later</a> · Plattform Linux · Qt 6.8+
 </p>
 
 <p align="center">
@@ -52,7 +52,7 @@ Ohne gestarteten Download oder Update arbeitet Filmspind vollständig offline. O
 
 ## Schnellstart
 
-1. **Herunterladen:** Auf der [Release-Seite](https://github.com/Henning-Rhoden/filmspind/releases/latest) liegen AppImage, Linux-Binary und Flatpak-Datei bereit. Das AppImage braucht `ffprobe` aus `ffmpeg`; die Flatpak-Datei braucht `org.kde.Platform//6.11` von Flathub.
+1. **Herunterladen:** Auf der [Release-Seite](https://github.com/Henning-Rhoden/filmspind/releases/latest) liegen AppImage, Linux-Binary und Flatpak-Datei bereit. Das AppImage bringt Qt und `ffprobe` mit; die Flatpak-Datei braucht `org.kde.Platform//6.11` von Flathub.
 2. **Oder selbst bauen:** [Voraussetzungen](#voraussetzungen) prüfen (Linux, Qt 6.8+ und `ffprobe`), Repository klonen und Release-Build starten:
 
    ```sh
@@ -79,15 +79,17 @@ Weitere Build-, Test- und Paketierungsbefehle stehen im Abschnitt [Entwicklung](
 - **Duplikaterkennung:** vorhandene Videos werden vor dem Download anhand der Video-ID erkannt; identische lokale Dateien per SHA-256 (1-MiB-Streaming).
 - **Verschieben & Wechselmedien:** verschobene Dateien werden automatisch nachgezogen; abgezogene Wechselmedien sind abgesichert.
 - **Originale bleiben erhalten:** Entfernen aus der Bibliothek löscht keine Videodatei von der Festplatte.
+- **Fehlende Dateien erkennen:** *Bestand prüfen* in der Sidebar vergleicht die Bibliothek mit dem Dateisystem; fehlende Dateien erhalten auf Karte, Listenzeile und im Detaildialog ein Warn-Badge und lassen sich über den Filter *Dateistatus* gezielt anzeigen. Ein fehlgeschlagener Wiedergabeversuch markiert die Datei sofort als fehlend.
+- **Löschen rückgängig machen:** Nach dem Entfernen einzelner oder mehrerer Videos erscheint ein Toast mit **Rückgängig** (9 s); alternativ stellt `Ctrl+Z` die gelöschten Einträge inklusive Bewertung, Tags, Farben, Playlist-Positionen und Dateistatus wieder her.
 
 ### Suche, Filter & Ansicht
 
 - **Volltextsuche:** SQLite FTS5, diakritik-insensitiv, Prefix-Suche und `#tag`-Syntax, mit Debounce und `Esc`-Reset.
-- **Filter-Panel:** animiert mit Zähler-Badge für Kanal, Tags (UND/ODER), Dauer, Auflösung, Gesehen-Status, Bewertung inkl. *Unbewertet* und Importdatum.
+- **Filter-Panel:** animiert mit Zähler-Badge für Kanal, Tags (UND/ODER), Dauer, Auflösung, Gesehen-Status, Dateistatus, Bewertung inkl. *Unbewertet* und Importdatum.
 - **Aktive Filter-Chips:** bleiben auch bei eingeklapptem Filter-Panel sichtbar. Beim Zurücksetzen bleibt die aktive Ansicht bzw. Playlist erhalten.
 - **Synchroner Filterzustand:** Sidebar-Ansichten und Filter-Panel teilen einen Zustand. Eine Sidebar-Ansicht setzt widersprechende Status- oder Bewertungsfilter zurück; umgekehrt hebt ein manueller Filter eine widersprechende Sidebar-Ansicht auf.
 - **Ansichten:** 16:9-Kartenraster mit Dichteregler `S` / `M` / `L` und Listenansicht (`Ctrl+G` / `Ctrl+L`), dauerhaft gespeichert.
-- **Sidebar & Design:** einklappbare Sidebar (`Ctrl+B`) mit Live-Zählern für *Alle Videos*, *Ungesehen*, *Top bewertet* und jede Playlist; dunkler Studio-Look mit einheitlichen Dialogen, Menüs, Dropdowns, Scrollbars und dezenten Toasts.
+- **Sidebar & Design:** einklappbare Sidebar (`Ctrl+B`) mit Live-Zählern für *Alle Videos*, *Ungesehen*, *Top bewertet*, jede Playlist und *Bestand prüfen*; dunkler Studio-Look mit einheitlichen Dialogen, Menüs, Dropdowns, Scrollbars und dezenten Toasts.
 - **Schnellaktionen:** Gesehen-Status direkt auf Karte und Listen-Zeile umschalten, Kanalname oder Tag-Pill anklicken und sofort filtern. Nach erfolgreichem Start im System-Player wird das Video automatisch als gesehen markiert und aus *Ungesehen* entfernt.
 
 ### Tags, Playlists & Mehrfachauswahl
@@ -129,6 +131,7 @@ Weitere Build-, Test- und Paketierungsbefehle stehen im Abschnitt [Entwicklung](
 - **Datenbankfehler:** Schreibende Aktionen melden unbekannte IDs als Fehler, statt Erfolg vorzutäuschen. Lesehelfer geben Datenbankfehler zurück, statt leere Listen, Farben oder Tags still anzuzeigen.
 - **Playlist-Reihenfolge:** Beim Verschieben tauscht Filmspind im Normalfall nur zwei Positionen, statt alle Einträge neu zu schreiben.
 - **Export:** Berücksichtigt stets alle gefilterten Treffer, nicht nur die geladene Seite.
+- **Dateistatus & Undo:** Schema v4 speichert den Fehlt-Status mit Index. Vor dem Löschen sichert `Library` einen In-Memory-Snapshot und stellt ihn per Transaktion mit den ursprünglichen IDs wieder her; verschobene Dateien verlieren den Fehlt-Status automatisch.
 
 </details>
 
@@ -136,7 +139,7 @@ Weitere Build-, Test- und Paketierungsbefehle stehen im Abschnitt [Entwicklung](
 
 ## Screenshots
 
-> **Hinweis:** Die Screenshots zeigen Filmspind 0.7.0 mit einer Demo-Bibliothek aus fiktiven Einträgen.
+> **Hinweis:** Die Screenshots zeigen Filmspind 0.8.0 mit einer Demo-Bibliothek aus fiktiven Einträgen.
 
 <p align="center">
   <a href="docs/screenshot-main.png"><img src="docs/screenshot-main.png" alt="Filmspind Hauptansicht mit Sidebar und 16:9-Kartenraster" width="860"></a>
@@ -205,6 +208,7 @@ Weitere Build-, Test- und Paketierungsbefehle stehen im Abschnitt [Entwicklung](
 | `Ctrl+G` / `Ctrl+L` | Zwischen Karten- und Listenansicht wechseln |
 | `Ctrl+Shift+A` | Auswahlmodus ein- oder ausschalten |
 | `Ctrl+A` | Alle Treffer auswählen (startet den Auswahlmodus) |
+| `Ctrl+Z` | Letztes Entfernen aus der Bibliothek rückgängig machen |
 | `Ctrl+1` / `2` / `3` | *Alle Videos* / *Ungesehen* / *Top bewertet* |
 | `Ctrl+,` | Einstellungen öffnen |
 | `F1` | Tastenkürzel-Übersicht öffnen |
@@ -335,7 +339,7 @@ Installiert werden die ausführbare Datei `filmspind`, der `.desktop`-Starter, d
 Die fertige Flatpak-Datei liegt auf der [Release-Seite](https://github.com/Henning-Rhoden/filmspind/releases/latest). Sie benötigt `org.kde.Platform//6.11` von Flathub und wird so installiert:
 
 ```sh
-flatpak install --user ./Filmspind-0.7.0-x86_64.flatpak
+flatpak install --user ./Filmspind-0.8.0-x86_64.flatpak
 flatpak run io.github.filmspind.Filmspind
 ```
 
@@ -372,7 +376,7 @@ filmspind/
 │   ├── media.{hpp,cpp}      # SHA-256, ffprobe, yt-dlp .info.json und FTS-Query
 │   ├── export.cpp           # M3U/M3U8, JSON und CSV (mit Formel-Injection-Schutz)
 │   ├── database.{hpp,cpp}   # SQLite-Zugriff, FTS5 und Abfragen
-│   ├── database_schema.cpp  # Schema-Prüfung und Migration (v0→v1→v2→v3)
+│   ├── database_schema.cpp  # Schema-Prüfung und Migration (v0→v1→v2→v3→v4)
 │   ├── importer.{hpp,cpp}   # Asynchroner Ordner-Importer (std::jthread, Batching)
 │   ├── thumbnails.{hpp,cpp} # Asynchroner XDG-Thumbnail-Cache (Sidecar / ffmpeg)
 │   ├── library.{hpp,cpp}    # QAbstractListModel (QML_ELEMENT) und Anwendungs-Facade

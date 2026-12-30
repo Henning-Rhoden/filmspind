@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <expected>
 #include <functional>
+#include <optional>
 
 class Library : public QAbstractListModel {
     Q_OBJECT
@@ -41,6 +42,7 @@ class Library : public QAbstractListModel {
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(bool cancelling READ cancelling NOTIFY busyChanged)
+    Q_PROPERTY(bool undoAvailable READ undoAvailable NOTIFY undoAvailableChanged)
     Q_PROPERTY(int colorRevision READ colorRevision NOTIFY colorsChanged)
     Q_PROPERTY(int thumbnailRevision READ thumbnailRevision NOTIFY thumbnailsChanged)
     Q_PROPERTY(QVariantList tags READ tags NOTIFY tagsChanged)
@@ -94,6 +96,7 @@ class Library : public QAbstractListModel {
     [[nodiscard]] double progress() const { return m_progress; }
     [[nodiscard]] bool busy() const { return m_busy; }
     [[nodiscard]] bool cancelling() const { return m_cancelling; }
+    [[nodiscard]] bool undoAvailable() const { return m_undoSnapshot.has_value(); }
     [[nodiscard]] int colorRevision() const { return m_colorRevision; }
     [[nodiscard]] int thumbnailRevision() const { return m_thumbnailRevision; }
     [[nodiscard]] QVariantList tags() const { return m_tags; }
@@ -132,6 +135,8 @@ class Library : public QAbstractListModel {
     Q_INVOKABLE bool rate(qint64 id, int stars);
     Q_INVOKABLE bool setWatched(qint64 id, bool watched);
     Q_INVOKABLE bool deleteVideo(qint64 id);
+    Q_INVOKABLE void checkFiles();
+    Q_INVOKABLE bool undoDelete();
 
     Q_INVOKABLE bool isSelected(qint64 id) const;
     Q_INVOKABLE void toggleSelected(qint64 id);
@@ -173,6 +178,7 @@ class Library : public QAbstractListModel {
     void filterChanged();
     void progressChanged();
     void busyChanged();
+    void undoAvailableChanged();
     void colorsChanged();
     void thumbnailsChanged();
     void tagsChanged();
@@ -205,6 +211,7 @@ class Library : public QAbstractListModel {
     void refillLoadedPage();
     void reloadAllMeta();
     void refreshSingleRow(qint64 id);
+    void updateFileMissing(qint64 id, bool missing);
     void onBatchReady(const QList<ImportItem>& items);
     void onImportFinished(int scanned, bool cancelled, const QList<ImportFailure>& failures);
 
@@ -220,6 +227,7 @@ class Library : public QAbstractListModel {
     VideoFilter m_filter{};
     bool m_hasFilter{};
     bool m_playlistFiltered{};
+    std::optional<DeletedVideoSnapshot> m_undoSnapshot;
 
     QString m_dbPath{};
     QString m_status{};

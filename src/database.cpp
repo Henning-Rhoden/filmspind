@@ -18,7 +18,8 @@ std::atomic<int> g_connectionCounter{0};
 
 constexpr const char* kSelectVideoColumns =
     "v.id, v.path, v.hash, v.title, v.channel, v.description, v.video_id, v.source_url,"
-    " v.duration, v.width, v.height, v.fps, v.size, v.rating, v.watched, v.imported,"
+    " v.duration, v.width, v.height, v.fps, v.size, v.rating, v.watched,"
+    " v.file_missing AS missing, v.imported,"
     " (SELECT group_concat(t, ', ') FROM (SELECT t FROM tags WHERE video=v.id ORDER BY t_norm)) AS tags";
 
 using DatabaseInternal::formatSqlError;
@@ -39,6 +40,7 @@ VideoFilter VideoFilter::fromVariantMap(const QVariantMap& map, const QString& t
         .height = map.value("height").toInt(),
         .watched = map.value("watched").toInt(),
         .rating = map.value("rating").toInt(),
+        .missing = map.value("missing").toInt(),
         .days = map.value("days").toInt(),
         .playlist = map.value("playlist").toLongLong(),
     };
@@ -47,7 +49,7 @@ VideoFilter VideoFilter::fromVariantMap(const QVariantMap& map, const QString& t
 const QList<QByteArray>& Database::videoFields() {
     static const QList<QByteArray> fields{
         "id",    "path",   "hash", "title", "channel", "description", "video_id", "source_url", "duration",
-        "width", "height", "fps",  "size",  "rating",  "watched",     "imported", "tags"};
+        "width", "height", "fps",  "size",  "rating",  "watched",     "missing",  "imported",   "tags"};
     return fields;
 }
 
@@ -188,6 +190,11 @@ QString buildVideoWhere(const VideoFilter& filter, QVariantList& args) {
     } else if (filter.rating > 0) {
         sql += " AND v.rating>=?";
         args << std::clamp(filter.rating, 1, 5);
+    }
+    if (filter.missing == 1) {
+        sql += " AND v.file_missing=0";
+    } else if (filter.missing == 2) {
+        sql += " AND v.file_missing=1";
     }
     if (filter.days > 0) {
         sql += " AND v.imported>=datetime('now', ?)";
@@ -513,7 +520,7 @@ BatchSummary Database::batchInsert(const QList<ImportItem>& items) {
         return summary;
     }
     QSqlQuery upd(db());
-    if (!upd.prepare("UPDATE OR IGNORE videos SET path=? WHERE hash=? AND path<>?")) {
+    if (!upd.prepare("UPDATE OR IGNORE videos SET path=?, file_missing=0 WHERE hash=? AND path<>?")) {
         summary.errors = static_cast<int>(items.size());
         summary.lastError = formatSqlError("Path update query failed", upd.lastError());
         return summary;
@@ -1202,6 +1209,208 @@ std::expected<bool, QString> Database::moveInPlaylist(qint64 playlist, qint64 vi
         return std::unexpected(formatSqlError("Could not save order", db().lastError()));
     }
     return true;
+}
+
+std::expected<QList<QPair<qint64, QString>>, QString> Database::videoPaths() const {
+    if (!isOpen()) {
+        return std::unexpected(AppI18n::tr("No library open."));
+    }
+    QSqlQuery q(db());
+    if (!q.exec("SELECT id, path FROM videos ORDER BY id")) {
+        return std::unexpected(formatSqlError("Could not load video", q.lastError()));
+    }
+    QList<QPair<qint64, QString>> out;
+    while (q.next()) {
+        out.append({q.value(0).toLongLong(), q.value(1).toString()});
+    }
+    return out;
+}
+
+std::expected<int, QString> Database::setFileMissing(const QHash<qint64, bool>& states) {
+    if (!isOpen()) {
+        return std::unexpected(AppI18n::tr("No library open."));
+    }
+    if (states.isEmpty()) {
+        return 0;
+    }
+    ScopedTransaction tx(db());
+    if (!tx.active) {
+        return std::unexpected(formatSqlError("Transaction failed", db().lastError()));
+    }
+    QSqlQuery q(db());
+    if (!q.prepare("UPDATE videos SET file_missing=? WHERE id=? AND file_missing<>?")) {
+        return std::unexpected(formatSqlError("Could not save video", q.lastError()));
+    }
+    int changed = 0;
+    for (auto it = states.cbegin(); it != states.cend(); ++it) {
+        const int flag = it.value() ? 1 : 0;
+        q.bindValue(0, flag);
+        q.bindValue(1, it.key());
+        q.bindValue(2, flag);
+        if (!q.exec()) {
+            return std::unexpected(formatSqlError("Could not save video", q.lastError()));
+        }
+        changed += q.numRowsAffected();
+    }
+    if (!tx.commit()) {
+        return std::unexpected(formatSqlError("Transaction failed", db().lastError()));
+    }
+    return changed;
+}
+
+std::expected<DeletedVideoSnapshot, QString> Database::snapshotForDelete(const QList<qint64>& ids) const {
+    DeletedVideoSnapshot snap;
+    if (!isOpen()) {
+        return std::unexpected(AppI18n::tr("No library open."));
+    }
+    for (qint64 id : ids) {
+        auto row = videoById(id);
+        if (!row) {
+            return std::unexpected(row.error());
+        }
+        if (row->isEmpty()) {
+            return std::unexpected(AppI18n::tr("Video was not found."));
+        }
+        QVariantMap video = *row;
+        video.remove("tags");
+        snap.videos.append(video);
+
+        QSqlQuery tagQuery(db());
+        if (!tagQuery.prepare("SELECT t FROM tags WHERE video=? ORDER BY t_norm ASC")) {
+            return std::unexpected(formatSqlError("Could not load video", tagQuery.lastError()));
+        }
+        tagQuery.addBindValue(id);
+        if (!tagQuery.exec()) {
+            return std::unexpected(formatSqlError("Could not load video", tagQuery.lastError()));
+        }
+        QStringList tagList;
+        while (tagQuery.next()) {
+            tagList.append(tagQuery.value(0).toString());
+        }
+        if (!tagList.isEmpty()) {
+            snap.tags.insert(id, tagList);
+        }
+
+        QSqlQuery itemQuery(db());
+        if (!itemQuery.prepare(
+                "SELECT playlist, pos FROM items WHERE video=? ORDER BY playlist ASC, pos ASC")) {
+            return std::unexpected(formatSqlError("Could not load video", itemQuery.lastError()));
+        }
+        itemQuery.addBindValue(id);
+        if (!itemQuery.exec()) {
+            return std::unexpected(formatSqlError("Could not load video", itemQuery.lastError()));
+        }
+        QList<QPair<qint64, int>> memberships;
+        while (itemQuery.next()) {
+            memberships.append({itemQuery.value(0).toLongLong(), itemQuery.value(1).toInt()});
+        }
+        if (!memberships.isEmpty()) {
+            snap.playlists.insert(id, memberships);
+        }
+
+        QSqlQuery colorQuery(db());
+        if (!colorQuery.prepare(
+                "SELECT c.t_norm, c.color FROM colors c JOIN tags t ON t.t_norm=c.t_norm WHERE t.video=?")) {
+            return std::unexpected(formatSqlError("Could not load video", colorQuery.lastError()));
+        }
+        colorQuery.addBindValue(id);
+        if (!colorQuery.exec()) {
+            return std::unexpected(formatSqlError("Could not load video", colorQuery.lastError()));
+        }
+        while (colorQuery.next()) {
+            snap.colors.insert(colorQuery.value(0).toString(), colorQuery.value(1).toString());
+        }
+    }
+    return snap;
+}
+
+std::expected<void, QString> Database::restoreDeleteSnapshot(const DeletedVideoSnapshot& snapshot) {
+    if (!isOpen()) {
+        return std::unexpected(AppI18n::tr("No library open."));
+    }
+    if (snapshot.videos.isEmpty()) {
+        return {};
+    }
+    ScopedTransaction tx(db());
+    if (!tx.active) {
+        return std::unexpected(formatSqlError("Transaction failed", db().lastError()));
+    }
+    auto textValue = [](const QVariant& value) { return value.isNull() ? QString() : value.toString(); };
+    QSqlQuery videoIns(db());
+    if (!videoIns.prepare(
+            "INSERT INTO videos(id, path, hash, title, channel, description, video_id, source_url,"
+            " duration, width, height, fps, size, rating, watched, imported, file_missing)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
+        return std::unexpected(formatSqlError("Could not restore video", videoIns.lastError()));
+    }
+    for (const QVariantMap& row : snapshot.videos) {
+        const qint64 id = row.value("id").toLongLong();
+        videoIns.bindValue(0, id);
+        videoIns.bindValue(1, textValue(row.value("path")));
+        videoIns.bindValue(2, textValue(row.value("hash")));
+        videoIns.bindValue(3, textValue(row.value("title")));
+        videoIns.bindValue(4, textValue(row.value("channel")));
+        videoIns.bindValue(5, textValue(row.value("description")));
+        videoIns.bindValue(6, textValue(row.value("video_id")));
+        videoIns.bindValue(7, textValue(row.value("source_url")));
+        videoIns.bindValue(8, row.value("duration"));
+        videoIns.bindValue(9, row.value("width"));
+        videoIns.bindValue(10, row.value("height"));
+        videoIns.bindValue(11, row.value("fps"));
+        videoIns.bindValue(12, row.value("size"));
+        videoIns.bindValue(13, row.value("rating"));
+        videoIns.bindValue(14, row.value("watched"));
+        videoIns.bindValue(15, textValue(row.value("imported")));
+        videoIns.bindValue(16, row.value("missing").toInt());
+        if (!videoIns.exec()) {
+            return std::unexpected(formatSqlError("Could not restore video", videoIns.lastError()));
+        }
+
+        QSqlQuery tagIns(db());
+        if (!tagIns.prepare("INSERT OR IGNORE INTO tags(video, t, t_norm) VALUES(?,?,?)")) {
+            return std::unexpected(formatSqlError("Could not restore video", tagIns.lastError()));
+        }
+        for (const QString& tag : snapshot.tags.value(id)) {
+            tagIns.bindValue(0, id);
+            tagIns.bindValue(1, tag);
+            tagIns.bindValue(2, normalizeKey(tag));
+            if (!tagIns.exec()) {
+                return std::unexpected(formatSqlError("Could not restore video", tagIns.lastError()));
+            }
+        }
+
+        QSqlQuery itemIns(db());
+        if (!itemIns.prepare("INSERT OR IGNORE INTO items(playlist, video, pos) SELECT ?, ?, ? "
+                             "WHERE EXISTS(SELECT 1 FROM playlists WHERE id=?) "
+                             "AND EXISTS(SELECT 1 FROM videos WHERE id=?)")) {
+            return std::unexpected(formatSqlError("Could not restore video", itemIns.lastError()));
+        }
+        for (const auto& membership : snapshot.playlists.value(id)) {
+            itemIns.bindValue(0, membership.first);
+            itemIns.bindValue(1, id);
+            itemIns.bindValue(2, membership.second);
+            itemIns.bindValue(3, membership.first);
+            itemIns.bindValue(4, id);
+            if (!itemIns.exec()) {
+                return std::unexpected(formatSqlError("Could not restore video", itemIns.lastError()));
+            }
+        }
+    }
+    QSqlQuery colorIns(db());
+    if (!colorIns.prepare("INSERT OR IGNORE INTO colors(t_norm, color) VALUES(?,?)")) {
+        return std::unexpected(formatSqlError("Could not restore video", colorIns.lastError()));
+    }
+    for (auto it = snapshot.colors.cbegin(); it != snapshot.colors.cend(); ++it) {
+        colorIns.bindValue(0, it.key());
+        colorIns.bindValue(1, it.value());
+        if (!colorIns.exec()) {
+            return std::unexpected(formatSqlError("Could not restore video", colorIns.lastError()));
+        }
+    }
+    if (!tx.commit()) {
+        return std::unexpected(formatSqlError("Transaction failed", db().lastError()));
+    }
+    return {};
 }
 
 std::expected<void, QString> Database::checkIntegrity() const {

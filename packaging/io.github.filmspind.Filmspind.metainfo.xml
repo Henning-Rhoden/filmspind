@@ -103,6 +103,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.8.0" date="2026-12-30">
+      <description>
+        <p>Feature release: adds a manual file check that marks missing video files with a warning badge on cards, list rows, and in the detail dialog, plus a file-status filter and immediate marking after failed playback. Removing one or more videos can now be undone via a toast action or Ctrl+Z, restoring the original IDs, rating, watched status, tags, colors, playlist positions, and file status. Schema v4 adds the indexed missing status column with a transactional migration.</p>
+        <p xml:lang="de">Feature-Release: ergänzt eine manuelle Bestandsprüfung, die fehlende Videodateien mit einem Warn-Badge auf Karte, Listenzeile und im Detaildialog markiert, dazu einen Dateistatus-Filter und sofortiges Markieren nach fehlgeschlagener Wiedergabe. Das Entfernen einzelner oder mehrerer Videos lässt sich jetzt per Toast-Aktion oder Strg+Z rückgängig machen und stellt ursprüngliche IDs, Bewertung, Gesehen-Status, Tags, Farben, Playlist-Positionen und Dateistatus wieder her. Schema v4 ergänzt die indizierte Fehlt-Status-Spalte mit transaktionaler Migration.</p>
+      </description>
+    </release>
     <release version="0.7.0" date="2026-12-17">
       <description>
         <p>Feature release: adds multi-selection in card and list views via Ctrl/Shift click or selection mode, with a bulk action bar to rate, change watched status, add tags, add to or remove from playlists, and remove selected videos in one step. Selection is cleared on filter or search changes, and Escape exits selection mode.</p>

@@ -7,21 +7,40 @@ Item {
 
     property string message: ""
     property string kind: "info" // "info" | "success" | "warning" | "error"
+    property string actionText: ""
+    property var actionCallback: null
     property bool shown: false
 
-    function show(text: string, toastKind: string): void {
+    function show(text: string, toastKind: string, actionLabel, callback): void {
         if (!text || text.trim().length === 0) {
             return
         }
+        const label = actionLabel !== undefined && actionLabel !== null ? String(actionLabel) : ""
         message = text
         kind = toastKind || "info"
+        actionText = label
+        actionCallback = (actionText.length > 0 && typeof callback === "function") ? callback : null
         shown = true
+        hideTimer.interval = actionText.length > 0 ? 9000 : 2600
         hideTimer.restart()
     }
 
     function dismiss(): void {
         hideTimer.stop()
         shown = false
+        actionText = ""
+        actionCallback = null
+    }
+
+    function triggerAction(): void {
+        const callback = actionCallback
+        hideTimer.stop()
+        shown = false
+        actionText = ""
+        actionCallback = null
+        if (typeof callback === "function") {
+            callback()
+        }
     }
 
     readonly property color iconColor: {
@@ -49,7 +68,11 @@ Item {
     Timer {
         id: hideTimer
         interval: 2600
-        onTriggered: toast.shown = false
+        onTriggered: {
+            toast.shown = false
+            toast.actionText = ""
+            toast.actionCallback = null
+        }
     }
 
     Rectangle {
@@ -87,13 +110,24 @@ Item {
             }
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, 400)
+                width: Math.min(implicitWidth, toast.actionText.length > 0 ? 340 : 400)
                 text: toast.message
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 font.pixelSize: 12
                 font.weight: Font.Medium
                 color: Theme.textPrimary
+            }
+            AppButton {
+                id: actionBtn
+                objectName: "toastAction"
+                visible: toast.actionText.length > 0
+                anchors.verticalCenter: parent.verticalCenter
+                z: 10
+                size: "sm"
+                variant: "ghost"
+                text: toast.actionText
+                onClicked: toast.triggerAction()
             }
         }
 

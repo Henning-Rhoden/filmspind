@@ -22,6 +22,7 @@ Rectangle {
     signal newPlaylistRequested()
     signal renamePlaylistRequested(int playlistId, string currentName)
     signal deletePlaylistRequested(int playlistId, string name)
+    signal checkFilesRequested()
     signal tagsRequested()
     signal statsRequested()
     signal settingsRequested()
@@ -313,6 +314,13 @@ Rectangle {
             active: sidebar.activeSection === "topRated"
             iconTint: active ? Theme.warning : Theme.textSecondary
             onClicked: sidebar.sectionSelected("topRated")
+        }
+        NavItem {
+            objectName: "checkFilesButton"
+            iconName: "rotateCcw"
+            label: L10n.checkFiles
+            itemHeight: 33
+            onClicked: sidebar.checkFilesRequested()
         }
 
         // Sektion: Playlists

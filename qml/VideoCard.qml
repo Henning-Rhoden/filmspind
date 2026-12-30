@@ -16,6 +16,7 @@ Rectangle {
     required property real videoDuration
     required property int videoHeight
     required property bool videoWatched
+    required property bool videoMissing
     required property int videoRating
     required property string videoTags
     required property bool isCurrent
@@ -46,6 +47,7 @@ Rectangle {
     readonly property string accessibleDesc: {
         const parts = []
         if (videoChannel.length > 0) parts.push(videoChannel)
+        if (videoMissing) parts.push(L10n.fileMissing)
         if (selectionMode) parts.push(selected ? L10n.selectedStatus : L10n.notSelectedStatus)
         return parts.join(" · ")
     }
@@ -257,6 +259,30 @@ Rectangle {
                 font.pixelSize: 10
                 font.weight: Font.Bold
                 color: Theme.resolutionColor(card.videoHeight)
+            }
+        }
+
+        // Fehlende Datei hervorheben
+        Rectangle {
+            visible: card.videoMissing
+            anchors.left: parent.left
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: 8
+            anchors.bottomMargin: 8
+            height: 20
+            width: missingLbl.implicitWidth + 10
+            radius: 5
+            color: Theme.dangerSubtle
+            border.width: 1
+            border.color: Theme.danger
+
+            Label {
+                id: missingLbl
+                anchors.centerIn: parent
+                text: L10n.fileMissing
+                font.pixelSize: 10
+                font.weight: Font.Bold
+                color: Theme.danger
             }
         }
 

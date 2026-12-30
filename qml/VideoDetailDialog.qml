@@ -34,6 +34,7 @@ Dialog {
     readonly property int videoHeight: Number(video.height || 0)
     readonly property int currentRating: Format.clampRating(Number(video.rating || 0))
     readonly property bool isWatched: Boolean(Number(video.watched || 0))
+    readonly property bool isMissing: Boolean(Number(video.missing || 0))
     readonly property var paletteColors: Theme.channelPalette(String(video.channel || video.title || ""))
     readonly property string thumbSource: (visible && lib && lib.thumbnailRevision >= 0 && videoHash)
         ? lib.thumbnailUrl(videoHash, videoPath, videoDuration)
@@ -164,6 +165,28 @@ Dialog {
                             font.pixelSize: 18
                             font.weight: Font.Bold
                             color: Theme.textPrimary
+                        }
+                        Rectangle {
+                            visible: dlg.isMissing
+                            Layout.preferredHeight: 22
+                            Layout.preferredWidth: missingRow.implicitWidth + 14
+                            radius: 5
+                            color: Theme.dangerSubtle
+                            border.width: 1
+                            border.color: Theme.danger
+
+                            RowLayout {
+                                id: missingRow
+                                anchors.centerIn: parent
+                                spacing: 5
+                                Icon { name: "alertCircle"; size: 12; color: Theme.danger }
+                                Label {
+                                    text: L10n.fileMissing
+                                    font.pixelSize: 11
+                                    font.weight: Font.Bold
+                                    color: Theme.danger
+                                }
+                            }
                         }
                         Label {
                             id: chLink

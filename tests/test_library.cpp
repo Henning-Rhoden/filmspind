@@ -820,3 +820,97 @@ TEST_CASE("Library Auswahl und Sammelaktionen", "[library][selection][bulk]") {
     REQUIRE(lib.totalCount() == 0);
     REQUIRE(lib.rowCount() == 0);
 }
+
+TEST_CASE("Library Bestandsprüfung, Play-Status und Undo", "[library][missing][undo]") {
+    QTemporaryDir dir;
+    REQUIRE(dir.isValid());
+    const QString pathA = writeFile(dir.filePath("a.mp4"), "a");
+    const QString pathB = writeFile(dir.filePath("b.mp4"), "b");
+
+    Library lib;
+    REQUIRE(lib.open(dir.filePath("lib.db"), dir.filePath("thumbs")).has_value());
+    const auto a = lib.importProbedMedia(Media{.path = pathA,
+                                               .title = QStringLiteral("Alpha"),
+                                               .channel = QStringLiteral("Kanal"),
+                                               .description = QString(),
+                                               .hash = QStringLiteral("hash-a"),
+                                               .duration = 60.0,
+                                               .fps = 30.0,
+                                               .width = 1280,
+                                               .height = 720,
+                                               .size = 512});
+    const auto b = lib.importProbedMedia(Media{.path = pathB,
+                                               .title = QStringLiteral("Beta"),
+                                               .channel = QStringLiteral("Kanal"),
+                                               .description = QString(),
+                                               .hash = QStringLiteral("hash-b"),
+                                               .duration = 30.0,
+                                               .fps = 30.0,
+                                               .width = 1280,
+                                               .height = 720,
+                                               .size = 256});
+    REQUIRE(a.outcome == Library::SingleImportResult::Outcome::Added);
+    REQUIRE(b.outcome == Library::SingleImportResult::Outcome::Added);
+    const qint64 idA = a.videoId;
+    const qint64 idB = b.videoId;
+
+    // Fehlgeschlagenes Öffnen markiert die Datei sofort als fehlend.
+    QSignalSpy errorSpy(&lib, &Library::error);
+    lib.setOpenUrlHandlerForTest([](const QUrl&) { return true; });
+    REQUIRE(QFile::remove(pathB));
+    lib.play(idB, pathB);
+    CHECK(lib.byId(idB).value("missing").toInt() == 1);
+    CHECK(lib.byId(idB).value("watched").toInt() == 0);
+    CHECK(errorSpy.count() == 1);
+
+    // Erfolgreiches Öffnen setzt den Status zurück und markiert als gesehen.
+    writeFile(pathB, "b2");
+    lib.play(idB, pathB);
+    CHECK(lib.byId(idB).value("missing").toInt() == 0);
+    CHECK(lib.byId(idB).value("watched").toInt() == 1);
+
+    // Manuelle Bestandsprüfung und Fehlt-Filter.
+    REQUIRE(QFile::remove(pathB));
+    lib.checkFiles();
+    CHECK(lib.byId(idA).value("missing").toInt() == 0);
+    CHECK(lib.byId(idB).value("missing").toInt() == 1);
+    CHECK_FALSE(lib.status().isEmpty());
+    lib.setFilter({{"missing", 2}});
+    CHECK(lib.matchedCount() == 1);
+    CHECK(lib.rowCount() == 1);
+    CHECK(lib.get(0).value("id").toLongLong() == idB);
+    lib.setFilter({});
+    CHECK(lib.matchedCount() == 2);
+
+    // Löschen mit Metadaten und anschließendes Wiederherstellen per Undo.
+    REQUIRE(lib.rate(idA, 4));
+    REQUIRE(lib.setWatched(idA, true));
+    REQUIRE(lib.addTag(idA, "Wichtig"));
+    REQUIRE(lib.setColor("Wichtig", "#3fb950"));
+    REQUIRE(lib.createPlaylist("Liste"));
+    const qint64 playlistId = lib.playlists().at(0).toMap().value("id").toLongLong();
+    REQUIRE(lib.addToPlaylist(playlistId, idA) == Library::PlaylistAdded);
+
+    QSignalSpy undoSpy(&lib, &Library::undoAvailableChanged);
+    CHECK_FALSE(lib.undoAvailable());
+    REQUIRE(lib.deleteVideo(idA));
+    CHECK(lib.undoAvailable());
+    CHECK(undoSpy.count() == 1);
+    CHECK(lib.byId(idA).isEmpty());
+    REQUIRE(lib.undoDelete());
+    CHECK_FALSE(lib.undoAvailable());
+    CHECK(undoSpy.count() == 2);
+    const auto restored = lib.byId(idA);
+    CHECK(restored.value("id").toLongLong() == idA);
+    CHECK(restored.value("title").toString() == "Alpha");
+    CHECK(restored.value("rating").toInt() == 4);
+    CHECK(restored.value("watched").toInt() == 1);
+    CHECK(restored.value("tags").toString().contains("Wichtig"));
+    CHECK(lib.color("Wichtig") == "#3fb950");
+    lib.setFilter({{"playlist", playlistId}});
+    CHECK(lib.matchedCount() == 1);
+    CHECK(lib.get(0).value("id").toLongLong() == idA);
+    lib.setFilter({});
+    CHECK(lib.totalCount() == 2);
+    CHECK_FALSE(lib.undoDelete());
+}

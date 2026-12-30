@@ -16,6 +16,7 @@ Item {
                                     bulkTagDlg.visible || bulkDeleteDlg.visible
 
     signal playlistDeleted(int playlistId)
+    signal videosRemoved(int count)
     signal feedback(string message, string kind)
 
     function openNewPlaylist(): void {
@@ -327,7 +328,7 @@ Item {
 
         onConfirmed: {
             if (root.lib.deleteVideo(videoId)) {
-                root.feedback(L10n.t("Aus Bibliothek entfernt", "Removed from library"), "info")
+                root.videosRemoved(1)
                 accept()
             }
         }
@@ -428,8 +429,9 @@ Item {
         }
 
         onConfirmed: {
+            const removed = bulkDeleteDlg.videoCount
             if (root.lib.bulkDelete()) {
-                root.feedback(L10n.t("Aus Bibliothek entfernt", "Removed from library"), "info")
+                root.videosRemoved(removed)
                 accept()
             }
         }

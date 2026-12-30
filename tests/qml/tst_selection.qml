@@ -41,6 +41,7 @@ TestCase {
         videoDuration: 120
         videoHeight: 720
         videoWatched: false
+        videoMissing: false
         videoRating: 0
         videoTags: ""
         isCurrent: false
@@ -62,6 +63,7 @@ TestCase {
         videoHeight: 720
         videoSize: 1024
         videoWatched: false
+        videoMissing: false
         videoRating: 0
         videoTags: ""
         isCurrent: false

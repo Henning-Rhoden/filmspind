@@ -138,6 +138,10 @@ void Library::clearState() {
     ++m_thumbnailRevision;
     emit thumbnailsChanged();
 
+    if (m_undoSnapshot.has_value()) {
+        m_undoSnapshot.reset();
+        emit undoAvailableChanged();
+    }
     m_dbPath.clear();
     const bool hadSelection = !m_selected.isEmpty();
     m_selected.clear();
@@ -218,6 +222,10 @@ std::expected<void, QString> Library::open(const QString& dbPath, const QString&
     if (auto res = m_db.open(target); !res) {
         clearState();
         return res;
+    }
+    if (m_undoSnapshot.has_value()) {
+        m_undoSnapshot.reset();
+        emit undoAvailableChanged();
     }
 
     QString thumbsDir = cacheDir;
@@ -372,7 +380,8 @@ void Library::rebuildRowIndex() {
 bool Library::computePlaylistFiltered() const {
     return !m_filter.text.trimmed().isEmpty() || !m_filter.channel.isEmpty() ||
            hasParsedTags(m_filter.tags) || m_filter.minDur > 0 || m_filter.maxDur > 0 ||
-           m_filter.height > 0 || m_filter.watched != 0 || m_filter.rating != 0 || m_filter.days > 0;
+           m_filter.height > 0 || m_filter.watched != 0 || m_filter.rating != 0 || m_filter.missing != 0 ||
+           m_filter.days > 0;
 }
 
 void Library::updatePlaylistFiltered() {
@@ -757,11 +766,11 @@ void Library::setFilter(const QVariantMap& filter) {
         return;
     }
     const VideoFilter next = VideoFilter::fromVariantMap(filter, m_text, m_sort);
-    const bool sameSemantics = m_filter.channel == next.channel && m_filter.tags == next.tags &&
-                               m_filter.anyTag == next.anyTag && m_filter.minDur == next.minDur &&
-                               m_filter.maxDur == next.maxDur && m_filter.height == next.height &&
-                               m_filter.watched == next.watched && m_filter.rating == next.rating &&
-                               m_filter.days == next.days && m_filter.playlist == next.playlist;
+    const bool sameSemantics =
+        m_filter.channel == next.channel && m_filter.tags == next.tags && m_filter.anyTag == next.anyTag &&
+        m_filter.minDur == next.minDur && m_filter.maxDur == next.maxDur && m_filter.height == next.height &&
+        m_filter.watched == next.watched && m_filter.rating == next.rating &&
+        m_filter.missing == next.missing && m_filter.days == next.days && m_filter.playlist == next.playlist;
     m_filterMap = filter;
     m_hasFilter = true;
     m_filter = next;
@@ -1065,7 +1074,72 @@ bool Library::setWatched(qint64 id, bool watched) {
     return true;
 }
 
+void Library::checkFiles() {
+    if (!m_db.isOpen()) {
+        emit error(trLib("No library open."));
+        return;
+    }
+    const auto videos = m_db.videoPaths();
+    if (!videos) {
+        emit error(videos.error());
+        return;
+    }
+    QHash<qint64, bool> states;
+    states.reserve(videos->size());
+    int missing = 0;
+    for (const auto& entry : *videos) {
+        const bool isMissing = entry.second.isEmpty() || (!QFileInfo(entry.second).isFile() &&
+                                                          !isLikelyUnmountedRemovable(entry.second));
+        states.insert(entry.first, isMissing);
+        if (isMissing) {
+            ++missing;
+        }
+    }
+    if (auto res = m_db.setFileMissing(states); !res) {
+        emit error(res.error());
+        return;
+    }
+    reload();
+    if (videos->isEmpty()) {
+        setStatus(trLib("No videos in the library."));
+    } else if (missing == 0) {
+        setStatus(trLib("All %1 files are available.").arg(videos->size()));
+    } else {
+        setStatus(trLib("%1 of %2 files are missing.").arg(missing).arg(videos->size()));
+    }
+}
+
+void Library::updateFileMissing(qint64 id, bool missing) {
+    if (id <= 0 || !m_db.isOpen()) {
+        return;
+    }
+    const int idx = indexOfVideo(id);
+    if (idx >= 0 && (m_rows.at(idx).value("missing").toInt() != 0) == missing) {
+        return;
+    }
+    QHash<qint64, bool> states;
+    states.insert(id, missing);
+    if (auto res = m_db.setFileMissing(states); !res) {
+        emit error(res.error());
+        return;
+    }
+    if (m_filter.missing != 0) {
+        reload();
+        return;
+    }
+    if (idx >= 0) {
+        m_rows[idx].insert("missing", missing ? 1 : 0);
+        const QModelIndex modelIdx = index(idx);
+        emit dataChanged(modelIdx, modelIdx, {roleForField("missing")});
+    }
+}
+
 bool Library::deleteVideo(qint64 id) {
+    auto snapshot = m_db.snapshotForDelete({id});
+    if (!snapshot) {
+        emit error(snapshot.error());
+        return false;
+    }
     QString removedHash;
     if (const auto row = m_db.videoById(id); row && !row->isEmpty()) {
         removedHash = row->value("hash").toString();
@@ -1100,6 +1174,11 @@ bool Library::deleteVideo(qint64 id) {
     reloadTags();
     reloadPlaylists();
     reloadChannels();
+    const bool hadUndo = m_undoSnapshot.has_value();
+    m_undoSnapshot = std::move(*snapshot);
+    if (!hadUndo) {
+        emit undoAvailableChanged();
+    }
     emit videoRemoved(id);
     setStatus(trLib("Removed from library (file kept on disk)."));
     return true;
@@ -1251,11 +1330,42 @@ bool Library::bulkRemoveFromPlaylist(qint64 playlist) {
     return true;
 }
 
+bool Library::undoDelete() {
+    if (!m_undoSnapshot.has_value()) {
+        return false;
+    }
+    if (!m_db.isOpen()) {
+        emit error(trLib("No library open."));
+        return false;
+    }
+    if (auto res = m_db.restoreDeleteSnapshot(*m_undoSnapshot); !res) {
+        emit error(res.error());
+        return false;
+    }
+    const int count = static_cast<int>(m_undoSnapshot->videos.size());
+    m_undoSnapshot.reset();
+    emit undoAvailableChanged();
+    reloadAllMeta();
+    reloadStats();
+    reload();
+    if (count == 1) {
+        setStatus(trLib("Video restored."));
+    } else {
+        setStatus(trLib("%1 videos restored.").arg(count));
+    }
+    return true;
+}
+
 bool Library::bulkDelete() {
     if (m_selected.isEmpty()) {
         return false;
     }
     const QList<qint64> ids = selectedIds();
+    auto snapshot = m_db.snapshotForDelete(ids);
+    if (!snapshot) {
+        emit error(snapshot.error());
+        return false;
+    }
     auto res = m_db.deleteVideos(ids);
     if (!res) {
         emit error(res.error());
@@ -1275,6 +1385,11 @@ bool Library::bulkDelete() {
     reloadPlaylists();
     reloadChannels();
     reload();
+    const bool hadUndo = m_undoSnapshot.has_value();
+    m_undoSnapshot = std::move(*snapshot);
+    if (!hadUndo) {
+        emit undoAvailableChanged();
+    }
     for (qint64 id : ids) {
         emit videoRemoved(id);
     }

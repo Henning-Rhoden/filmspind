@@ -20,6 +20,7 @@ Dialog {
         { keys: ["Ctrl", "L"], desc: L10n.t("Listenansicht wählen", "Switch to list view") },
         { keys: ["Ctrl", "Shift", "A"], desc: L10n.t("Auswahlmodus ein-/ausschalten", "Toggle selection mode") },
         { keys: ["Ctrl", "A"], desc: L10n.t("Alle Treffer auswählen", "Select all matches") },
+        { keys: ["Ctrl", "Z"], desc: L10n.t("Löschen rückgängig machen", "Undo removal") },
         { keys: ["Ctrl", ","], desc: L10n.t("Einstellungen öffnen", "Open settings") },
         { keys: ["F1"], desc: L10n.t("Tastenkürzel anzeigen", "Show keyboard shortcuts") },
         { keys: ["Ctrl", "Q"], desc: L10n.t("Anwendung beenden", "Quit application") }

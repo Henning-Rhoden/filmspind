@@ -17,6 +17,7 @@ Rectangle {
     required property int videoHeight
     required property real videoSize
     required property bool videoWatched
+    required property bool videoMissing
     required property int videoRating
     required property string videoTags
     required property bool isCurrent
@@ -48,6 +49,7 @@ Rectangle {
     readonly property string accessibleDesc: {
         const parts = []
         if (videoChannel.length > 0) parts.push(videoChannel)
+        if (videoMissing) parts.push(L10n.fileMissing)
         if (selectionMode) parts.push(selected ? L10n.selectedStatus : L10n.notSelectedStatus)
         return parts.join(" · ")
     }
@@ -243,14 +245,41 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 4
 
-            Label {
+            RowLayout {
                 Layout.fillWidth: true
-                text: row.videoTitle
-                textFormat: Text.PlainText
-                elide: Text.ElideRight
-                font.pixelSize: 13
-                font.weight: Font.DemiBold
-                color: Theme.textPrimary
+                spacing: 6
+
+                Label {
+                    Layout.fillWidth: true
+                    text: row.videoTitle
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                    color: Theme.textPrimary
+                }
+                Rectangle {
+                    visible: row.videoMissing
+                    Layout.preferredHeight: 18
+                    Layout.preferredWidth: missingRow.implicitWidth + 10
+                    radius: 4
+                    color: Theme.dangerSubtle
+                    border.width: 1
+                    border.color: Theme.danger
+
+                    RowLayout {
+                        id: missingRow
+                        anchors.centerIn: parent
+                        spacing: 4
+                        Icon { name: "alertCircle"; size: 11; color: Theme.danger }
+                        Label {
+                            text: L10n.fileMissing
+                            font.pixelSize: 10
+                            font.weight: Font.Bold
+                            color: Theme.danger
+                        }
+                    }
+                }
             }
 
             RowLayout {

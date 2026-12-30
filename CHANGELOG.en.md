@@ -3,6 +3,25 @@
 All notable changes to **Filmspind** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and follows [Semantic Versioning](https://semver.org/).
 
+## [0.8.0]
+
+### Added
+- **Manage missing files:** A new manual *Check files* action in the sidebar checks all library paths against the filesystem. Missing files get a warning badge on cards, list rows, and in the detail dialog, can be filtered via the new *File status* filter (Any / Available / Missing), and are marked missing immediately after a failed playback attempt. Successful opening and moved files clear the status; unmounted removable drives are not falsely marked missing.
+- **Undo removal:** Before removing one or more videos, `Library` stores an in-memory snapshot and shows a toast with **Undo** (9 s). `Ctrl+Z` restores the last removal including original IDs, rating, watched status, tags, tag colors, playlist positions, and file status. A new removal replaces the previous snapshot.
+- **Database schema v4:** New column `videos.file_missing` with index, including a transactional migration from v3 and a repair path. `Database::videoPaths()`, `setFileMissing()`, `snapshotForDelete()`, and `restoreDeleteSnapshot()` encapsulate status maintenance and restoration; `VideoFilter.missing` filters available or missing files.
+- **Interface:** *File status* filter in the filter bar with active chip, sidebar entry *Check files*, status message after checking, action button and keyboard support in the toast, `Ctrl+Z` shortcut, and an entry in the keyboard shortcut overview.
+
+### Fixed
+- **README note about the AppImage:** The AppImage bundles Qt and `ffprobe` by default; the contradictory wording in `README.md` and `README.en.md` is corrected.
+
+### Tests
+- Database tests for file status, missing filter, status reset on file moves, and delete snapshot/restore including tags, colors, playlist positions, and FTS.
+- Library tests for *Check files*, status transitions during playback (missing and successful), missing filter, and single/bulk undo with `undoAvailable`.
+- QML tests extended for the file status filter and its chips; i18n dictionary extended with the new C++ messages.
+
+### Documentation & Metadata
+- Version bumped to `0.8.0`; `README.md`, `README.en.md`, AppStream metadata, security policy, bug report template, and this changelog updated.
+
 ## [0.7.0]
 
 ### Added
